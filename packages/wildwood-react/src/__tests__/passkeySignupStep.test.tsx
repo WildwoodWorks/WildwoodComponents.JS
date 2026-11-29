@@ -128,13 +128,20 @@ describe('useAuthenticationLogic: passkey setup after sign-up', () => {
   it.each([
     ['the host opted out', { offerPasskeySetupOnSignup: false }],
     ['the device cannot create passkeys', { canCreatePasskey: false }],
-    ['there is no appId', { appId: undefined }],
   ])('reports success straight after registration when %s', async (_label, options) => {
     const { hook, onAuthenticationSuccess } = setUp(options);
     await register(hook);
 
     expect(onAuthenticationSuccess).toHaveBeenCalledOnce();
     expect(hook.result.current.view).not.toBe('passkeySetup');
+  });
+
+  it("falls back to the client's appId, as the embedded passkey manager does", async () => {
+    const { hook, client } = setUp({ appId: undefined });
+    await register(hook);
+
+    expect(client.auth.isPasskeyEnabled).toHaveBeenCalledWith('test-app-id');
+    expect(hook.result.current.view).toBe('passkeySetup');
   });
 
   it('reports success when passkeys are disabled for the app', async () => {

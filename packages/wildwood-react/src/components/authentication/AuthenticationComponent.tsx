@@ -1,6 +1,6 @@
 // AuthenticationComponent - ported from WildwoodComponents.Blazor AuthenticationComponent
 // Multi-view auth: login, registration, 2FA, password reset, forgot password, disclaimers,
-// required two-factor enrollment
+// required two-factor enrollment, and the optional passkey offered to a new user after sign-up
 
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -12,7 +12,10 @@ import {
   type PendingDisclaimerModel,
 } from '@wildwood/core';
 import { useAuthenticationLogic, resolveRegistrationAccess } from '@wildwood/react-shared';
+import type { PasskeyCredentialCreator } from '@wildwood/react-shared';
 import { TwoFactorSettingsComponent } from '../twofactor/TwoFactorSettingsComponent.js';
+import { PasskeyManagementComponent } from '../security/PasskeyManagementComponent.js';
+import { isWebAuthnSupported } from '../security/webauthn.js';
 
 /**
  * ButtonText is the full label; DisplayName is just the provider's name. Some
@@ -88,6 +91,19 @@ export interface AuthenticationComponentProps {
    * and the server configuration, so `false` hides it regardless of this handler.
    */
   onRegisterClick?: () => void;
+  /**
+   * Offer a newly registered user the chance to add a passkey before sign-in completes. Only shown
+   * when passkeys are enabled for the app and the browser supports them (or `createPasskeyCredential`
+   * is supplied); the user can always skip. Defaults to `true`; set `false` to report
+   * `onAuthenticationSuccess` straight after registration. Same contract as .NET's
+   * `OfferPasskeySetupOnSignup`.
+   */
+  offerPasskeySetupOnSignup?: boolean;
+  /**
+   * Replaces the built-in WebAuthn creation ceremony used by the post-sign-up passkey step (passed to
+   * the embedded `PasskeyManagementComponent`).
+   */
+  createPasskeyCredential?: PasskeyCredentialCreator;
 }
 
 export function AuthenticationComponent({
@@ -101,7 +117,12 @@ export function AuthenticationComponent({
   className,
   allowRegistration: allowRegistrationProp,
   onRegisterClick,
+  offerPasskeySetupOnSignup = true,
+  createPasskeyCredential,
 }: AuthenticationComponentProps) {
+  // The passkey step is only worth offering where the embedded manager can actually add one.
+  const canCreatePasskey = !!createPasskeyCredential || isWebAuthnSupported();
+
   const {
     // State
     view: hookView,
@@ -185,6 +206,9 @@ export function AuthenticationComponent({
     handleForgotPasswordSubmit,
     handleAcceptDisclaimers,
     handleTwoFactorEnrollmentComplete,
+    handlePasskeySetupChanged,
+    finishPasskeySetup,
+    passkeyAdded,
     toggleMode,
     resolveTitle,
 
@@ -205,6 +229,8 @@ export function AuthenticationComponent({
     onAuthenticationSuccess,
     onAuthenticationError,
     onTwoFactorEnrollmentRequired,
+    offerPasskeySetupOnSignup,
+    canCreatePasskey,
   });
 
   // The prop overrides the server config in both directions; when registration is off the register
@@ -808,7 +834,37 @@ export function AuthenticationComponent({
           )}
 
           {/* ============================================================ */}
-          {/* DISCLAIMERS VIEW                                              */}
+          {/* PASSKEY SETUP AFTER SIGN-UP (optional, before sign-in ends)   */}
+          {/* ============================================================ */}
+          {view === 'passkeySetup' && (
+            <div className="ww-passkey-onboarding-section" data-ww-passkey-onboarding="offer">
+              <div className="ww-passkey-onboarding-intro">
+                <h3>Sign in faster next time</h3>
+                <p className="ww-text-muted">
+                  Add a passkey to sign in with your fingerprint, face or device PIN instead of a password. You can also
+                  do this later.
+                </p>
+              </div>
+              <PasskeyManagementComponent
+                appId={appId}
+                createCredential={createPasskeyCredential}
+                onPasskeysChanged={handlePasskeySetupChanged}
+              />
+              <div className="ww-form-group ww-passkey-onboarding-actions">
+                <button
+                  type="button"
+                  className={`ww-btn ${passkeyAdded ? 'ww-btn-primary' : 'ww-btn-outline'} ww-btn-block`}
+                  data-ww-passkey-onboarding-action={passkeyAdded ? 'continue' : 'skip'}
+                  onClick={finishPasskeySetup}
+                >
+                  {passkeyAdded ? 'Continue' : 'Skip for now'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ============================================================ */}
+          {/* DISCLAIMERS VIEW                                             */}
           {/* ============================================================ */}
           {view === 'disclaimers' && pendingAuth?.pendingDisclaimers && (
             <div className="ww-disclaimers-section">

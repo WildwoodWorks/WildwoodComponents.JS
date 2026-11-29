@@ -325,14 +325,16 @@ export function useAuthenticationLogic(options: UseAuthenticationLogicOptions): 
         isNewSignup = false;
       }
 
-      if (!isNewSignup || !offerPasskeySetupOnSignup || !canCreatePasskey || !appId || !response.jwtToken) {
+      // The embedded passkey manager falls back to the client's appId, so the offer does too.
+      const passkeyAppId = appId ?? client.config.appId;
+      if (!isNewSignup || !offerPasskeySetupOnSignup || !canCreatePasskey || !passkeyAppId || !response.jwtToken) {
         onAuthenticationSuccess?.(response);
         return;
       }
 
       let appPasskeyEnabled = false;
       try {
-        appPasskeyEnabled = await client.auth.isPasskeyEnabled(appId);
+        appPasskeyEnabled = await client.auth.isPasskeyEnabled(passkeyAppId);
       } catch {
         appPasskeyEnabled = false;
       }
