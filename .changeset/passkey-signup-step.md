@@ -1,7 +1,6 @@
 ---
 "@wildwood/react-shared": minor
 "@wildwood/react": minor
-"@wildwood/react-native": minor
 ---
 
 Offer a newly registered user an optional passkey before sign-in completes (port of
@@ -17,3 +16,5 @@ WildwoodComponents.Net #37).
   `PasskeyManagementComponent`, a `data-ww-passkey-onboarding-action="skip|continue"` button). New props
   `offerPasskeySetupOnSignup` (default `true`) and `createPasskeyCredential`; offered when the browser
   supports WebAuthn or a ceremony is supplied.
+- react-native: no change. Its `AuthenticationComponent` has no registration form (sign-up goes through
+  `TokenRegistrationComponent`), so there is no in-component sign-up for the step to follow.
