@@ -99,6 +99,8 @@ export { usePlatformDetection } from './hooks/usePlatformDetection.js';
 export type { UsePlatformDetectionReturn } from './hooks/usePlatformDetection.js';
 export { resolveRegistrationAccess } from './authentication/registrationAccess.js';
 export type { RegistrationAccess } from './authentication/registrationAccess.js';
+export { shouldOfferPasskeySetup } from './authentication/passkeySignupStep.js';
+export type { PasskeySignupStepInput } from './authentication/passkeySignupStep.js';
 export { useAuthenticationLogic } from './hooks/useAuthenticationLogic.js';
 export type {
   AuthView,
