@@ -12,10 +12,10 @@ import {
   type PendingDisclaimerModel,
 } from '@wildwood/core';
 import { useAuthenticationLogic, resolveRegistrationAccess } from '@wildwood/react-shared';
-import type { PasskeyCredentialCreator } from '@wildwood/react-shared';
+import type { PasskeyCredentialAuthenticator, PasskeyCredentialCreator } from '@wildwood/react-shared';
 import { TwoFactorSettingsComponent } from '../twofactor/TwoFactorSettingsComponent.js';
 import { PasskeyManagementComponent } from '../security/PasskeyManagementComponent.js';
-import { isWebAuthnSupported } from '../security/webauthn.js';
+import { getPasskeyAssertion, isWebAuthnSupported } from '../security/webauthn.js';
 
 /**
  * ButtonText is the full label; DisplayName is just the provider's name. Some
@@ -104,6 +104,17 @@ export interface AuthenticationComponentProps {
    * the embedded `PasskeyManagementComponent`).
    */
   createPasskeyCredential?: PasskeyCredentialCreator;
+  /**
+   * Show "Sign in with Passkey" on the login view. It appears only when passkeys are enabled for
+   * the app and the browser supports WebAuthn (or `authenticatePasskeyCredential` is supplied).
+   * Defaults to `true`.
+   */
+  showPasskeySignIn?: boolean;
+  /**
+   * Replaces the built-in WebAuthn assertion ceremony (`navigator.credentials.get`) used by passkey
+   * sign-in. Reject with an error named `NotAllowedError` when the user cancels.
+   */
+  authenticatePasskeyCredential?: PasskeyCredentialAuthenticator;
 }
 
 export function AuthenticationComponent({
@@ -119,9 +130,14 @@ export function AuthenticationComponent({
   onRegisterClick,
   offerPasskeySetupOnSignup = true,
   createPasskeyCredential,
+  showPasskeySignIn = true,
+  authenticatePasskeyCredential,
 }: AuthenticationComponentProps) {
   // The passkey step is only worth offering where the embedded manager can actually add one.
-  const canCreatePasskey = !!createPasskeyCredential || isWebAuthnSupported();
+  const webAuthnSupported = isWebAuthnSupported();
+  const canCreatePasskey = !!createPasskeyCredential || webAuthnSupported;
+  // Passkey sign-in: the host's ceremony, else the browser's; none means no button.
+  const passkeyAuthenticator = authenticatePasskeyCredential ?? (webAuthnSupported ? getPasskeyAssertion : undefined);
 
   const {
     // State
@@ -209,6 +225,8 @@ export function AuthenticationComponent({
     handlePasskeySetupChanged,
     finishPasskeySetup,
     passkeyAdded,
+    passkeySignInAvailable,
+    handlePasskeySignIn,
     toggleMode,
     resolveTitle,
 
@@ -231,6 +249,8 @@ export function AuthenticationComponent({
     onTwoFactorEnrollmentRequired,
     offerPasskeySetupOnSignup,
     canCreatePasskey,
+    showPasskeySignIn,
+    authenticatePasskeyCredential: passkeyAuthenticator,
   });
 
   // The prop overrides the server config in both directions; when registration is off the register
@@ -344,12 +364,26 @@ export function AuthenticationComponent({
                 </button>
               </div>
 
-              {/* Social/OAuth providers */}
-              {providers.length > 0 && (
+              {/* Passkey and social/OAuth providers */}
+              {(passkeySignInAvailable || providers.length > 0) && (
                 <div className="ww-social-auth-providers">
                   <div className="ww-auth-divider">
                     <span>or</span>
                   </div>
+                  {/* Passkey first, as .NET Blazor renders it */}
+                  {passkeySignInAvailable && (
+                    <button
+                      type="button"
+                      className="ww-social-btn ww-passkey-btn"
+                      data-ww-passkey-signin=""
+                      disabled={isLoading}
+                      onClick={() => {
+                        void handlePasskeySignIn();
+                      }}
+                    >
+                      Sign in with Passkey
+                    </button>
+                  )}
                   {providers.map((provider) => (
                     <button
                       key={provider.name}

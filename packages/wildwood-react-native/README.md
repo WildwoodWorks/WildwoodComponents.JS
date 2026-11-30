@@ -61,6 +61,7 @@ All components render using React Native primitives (`View`, `Text`, `TextInput`
 - `PasskeyManagementComponent` — list, rename and remove the user's passkeys; adding one needs a host-supplied `createCredential` ceremony (the package takes no passkey native module), otherwise the add control is replaced by a notice
 - `AuthenticationComponent` holds a user on two-factor setup when the app requires 2FA and they have none (same flow as `@wildwood/react`)
   - It does **not** offer the post-sign-up passkey step that `@wildwood/react`'s and Blazor's `AuthenticationComponent` offer: that step follows the component's own registration, and the React Native component has no registration form (sign-up goes through `TokenRegistrationComponent`). `PasskeyManagementComponent` (with a host `createCredential`) is the way to add a passkey on React Native.
+  - It shows "Sign in with Passkey" (`testID="passkey-sign-in"`) when the host supplies `authenticatePasskeyCredential` and passkeys are enabled for the app. React Native has no built-in WebAuthn, so the host runs the assertion with its own passkey module: receive the server's options, resolve with the WebAuthn assertion JSON (binary fields base64url-encoded), and reject with an error named `NotAllowedError` when the user cancels, which shows no error. Set `showPasskeySignIn={false}` to hide the button.
 - `AppTierComponent`, `DisclaimerComponent`, `FeedbackComponent`
 
 ### Cross-platform parity

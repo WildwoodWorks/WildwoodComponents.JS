@@ -153,4 +153,7 @@ export const WW_IDS = {
   // The consent banner, which is not part of this component but sits over it.
   consentBanner: 'consent-banner',
   consentAcceptAll: 'consent-accept-all',
+
+  // The login view's passkey sign-in (AuthenticationComponent), the web's `data-ww-passkey-signin`.
+  passkeySignIn: 'passkey-sign-in',
 } as const;

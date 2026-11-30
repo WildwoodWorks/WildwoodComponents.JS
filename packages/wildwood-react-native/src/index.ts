@@ -67,6 +67,7 @@ export {
   SIGNUP_ERROR_CATEGORIES,
 } from '@wildwood/react-shared';
 export type { SignupFunnel, SignupErrorCategory } from '@wildwood/react-shared';
+export type { PasskeyCredentialAuthenticator } from '@wildwood/react-shared';
 export { useFeedback } from './hooks/useFeedback';
 export type { UseFeedbackReturn } from './hooks/useFeedback';
 export { useAppTier } from './hooks/useAppTier';

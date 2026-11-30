@@ -108,3 +108,69 @@ export async function createPasskeyCredential(options: unknown): Promise<unknown
     clientExtensionResults: credential.getClientExtensionResults(),
   };
 }
+
+interface ServerAuthenticationOptions {
+  challenge: string;
+  rpId?: string;
+  timeout?: number;
+  userVerification?: string;
+  allowCredentials?: ServerCredentialDescriptor[];
+}
+
+/** An error the sign-in treats as the user dismissing the prompt (see `isPasskeyCancellation`). */
+function cancelled(): Error {
+  const err = new Error('Passkey sign-in was cancelled.');
+  err.name = 'NotAllowedError';
+  return err;
+}
+
+/**
+ * Runs `navigator.credentials.get` over the server's authentication options and returns the
+ * base64url assertion JSON `verifyPasskeyAuthentication` expects. Port of the authenticate half of
+ * .NET `webauthn.js`. A dismissed or timed-out prompt rejects with an error named
+ * `NotAllowedError` (or the browser's `AbortError`), which the sign-in reports nothing for; other
+ * failures reject with a user-facing message.
+ */
+export async function getPasskeyAssertion(options: unknown): Promise<unknown> {
+  if (!isWebAuthnSupported()) {
+    throw new Error('WebAuthn is not supported in this browser.');
+  }
+  const o = options as ServerAuthenticationOptions;
+  const publicKey: PublicKeyCredentialRequestOptions = {
+    challenge: base64UrlToArrayBuffer(o.challenge),
+    rpId: o.rpId,
+    timeout: o.timeout || 60000,
+    userVerification: (o.userVerification || 'preferred') as UserVerificationRequirement,
+    allowCredentials: o.allowCredentials?.map((c) => ({
+      type: c.type as PublicKeyCredentialType,
+      id: base64UrlToArrayBuffer(c.id),
+      transports: c.transports as AuthenticatorTransport[] | undefined,
+    })),
+  };
+
+  let assertion: PublicKeyCredential;
+  try {
+    assertion = (await navigator.credentials.get({ publicKey })) as PublicKeyCredential;
+  } catch (e) {
+    const name = (e as { name?: string }).name;
+    // Keep the cancel's name so the sign-in can stay silent about it.
+    if (name === 'NotAllowedError' || name === 'AbortError') throw e;
+    if (name === 'SecurityError') throw new Error('Security error during passkey sign-in.');
+    throw e;
+  }
+  if (!assertion) throw cancelled();
+
+  const response = assertion.response as AuthenticatorAssertionResponse;
+  return {
+    id: arrayBufferToBase64Url(assertion.rawId),
+    rawId: arrayBufferToBase64Url(assertion.rawId),
+    type: assertion.type,
+    response: {
+      clientDataJSON: arrayBufferToBase64Url(response.clientDataJSON),
+      authenticatorData: arrayBufferToBase64Url(response.authenticatorData),
+      signature: arrayBufferToBase64Url(response.signature),
+      userHandle: response.userHandle ? arrayBufferToBase64Url(response.userHandle) : null,
+    },
+    clientExtensionResults: assertion.getClientExtensionResults(),
+  };
+}
