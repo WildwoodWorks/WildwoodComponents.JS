@@ -21,6 +21,7 @@ import {
   type PendingDisclaimerModel,
 } from '@wildwood/core';
 import { useAuthenticationLogic, resolveRegistrationAccess } from '@wildwood/react-shared';
+import type { PasskeyCredentialAuthenticator } from '@wildwood/react-shared';
 import { useWildwoodTheme } from '../styles/ThemeContext';
 import { TwoFactorSettingsComponent } from './TwoFactorSettingsComponent';
 import type { WildwoodTheme } from '../styles/theme';
@@ -59,6 +60,20 @@ export interface AuthenticationComponentProps {
    * gated by `allowRegistration` and the server configuration. Mirrors the web component.
    */
   onRegisterClick?: () => void;
+  /**
+   * Show "Sign in with Passkey" on the login view. It appears only when
+   * `authenticatePasskeyCredential` is supplied and passkeys are enabled for the app. Defaults to
+   * `true`.
+   */
+  showPasskeySignIn?: boolean;
+  /**
+   * The platform passkey assertion ceremony (for example a passkey native module's `get`): receive
+   * the server's authentication options and resolve with the WebAuthn assertion JSON, binary
+   * fields base64url-encoded. Reject with an error named `NotAllowedError` when the user cancels,
+   * and the sign-in shows nothing. Without one, passkey sign-in is not offered: React Native has no
+   * built-in WebAuthn, the same injection idea as `PasskeyManagementComponent`'s `createCredential`.
+   */
+  authenticatePasskeyCredential?: PasskeyCredentialAuthenticator;
 }
 
 export function AuthenticationComponent({
@@ -72,6 +87,8 @@ export function AuthenticationComponent({
   onProviderSignIn,
   allowRegistration: allowRegistrationProp,
   onRegisterClick,
+  showPasskeySignIn = true,
+  authenticatePasskeyCredential,
 }: AuthenticationComponentProps) {
   const theme = useWildwoodTheme();
   // Memoised on the theme: StyleSheet.create is not free, and this component re-renders on every
@@ -142,6 +159,8 @@ export function AuthenticationComponent({
     handleForgotPasswordSubmit,
     handleAcceptDisclaimers,
     handleTwoFactorEnrollmentComplete,
+    passkeySignInAvailable,
+    handlePasskeySignIn,
     resolveTitle,
 
     // Computed
@@ -161,7 +180,11 @@ export function AuthenticationComponent({
     onAuthenticationSuccess,
     onAuthenticationError,
     onTwoFactorEnrollmentRequired,
+    showPasskeySignIn,
+    authenticatePasskeyCredential,
   });
+
+  const showSocialProviders = providers.length > 0 && !!onProviderSignIn;
 
   // The prop overrides the server config in both directions; when registration is off the register
   // view collapses back to login, so it stays unreachable however it was entered.
@@ -305,47 +328,65 @@ export function AuthenticationComponent({
 
       {renderSubmitButton('Sign In', 'Signing in...', handleLogin)}
 
-      {/* Social/OAuth providers — rendered only when the consumer wires the browser step */}
-      {providers.length > 0 && onProviderSignIn && (
+      {/* Passkey (when the host injects a ceremony) and social/OAuth providers (when the consumer
+          wires the browser step) */}
+      {(passkeySignInAvailable || showSocialProviders) && (
         <View style={styles.socialSection}>
           <View style={styles.divider}>
             <View style={styles.dividerLine} />
             <Text style={styles.dividerText}>or continue with</Text>
             <View style={styles.dividerLine} />
           </View>
-          {providers.map((provider) => (
+          {passkeySignInAvailable && (
             <Pressable
-              key={provider.name}
+              testID="passkey-sign-in"
+              accessibilityRole="button"
               style={[styles.socialButton, (loading || oauthLoading) && styles.buttonDisabled]}
               disabled={loading || oauthLoading}
-              onPress={async () => {
-                clearMessages();
-                setOauthLoading(true);
-                try {
-                  const authUrl = await client.auth.getProviderAuthorizationUrl(provider.name, appId ?? '');
-                  const tokenOrCode = await onProviderSignIn(provider, authUrl);
-                  if (!tokenOrCode) {
-                    return; // user cancelled the browser/auth session
-                  }
-                  const response = await client.auth.loginWithProvider(provider.name, tokenOrCode, appId ?? '');
-                  await processAuthResponse(response);
-                } catch (err) {
-                  handleError(err);
-                } finally {
-                  setOauthLoading(false);
-                }
+              onPress={() => {
+                void handlePasskeySignIn();
               }}
             >
               <View style={styles.socialButtonContent}>
-                <Text style={styles.socialButtonIcon}>{getProviderIcon(provider.name)}</Text>
-                {/* buttonText is an operator-configured full label; the bare displayName
-                    stays the mobile fallback (matches the Swift component). */}
-                <Text style={styles.socialButtonText}>
-                  {provider.buttonText?.trim() ? provider.buttonText : provider.displayName}
-                </Text>
+                <Text style={styles.socialButtonText}>Sign in with Passkey</Text>
               </View>
             </Pressable>
-          ))}
+          )}
+          {showSocialProviders &&
+            onProviderSignIn &&
+            providers.map((provider) => (
+              <Pressable
+                key={provider.name}
+                style={[styles.socialButton, (loading || oauthLoading) && styles.buttonDisabled]}
+                disabled={loading || oauthLoading}
+                onPress={async () => {
+                  clearMessages();
+                  setOauthLoading(true);
+                  try {
+                    const authUrl = await client.auth.getProviderAuthorizationUrl(provider.name, appId ?? '');
+                    const tokenOrCode = await onProviderSignIn(provider, authUrl);
+                    if (!tokenOrCode) {
+                      return; // user cancelled the browser/auth session
+                    }
+                    const response = await client.auth.loginWithProvider(provider.name, tokenOrCode, appId ?? '');
+                    await processAuthResponse(response);
+                  } catch (err) {
+                    handleError(err);
+                  } finally {
+                    setOauthLoading(false);
+                  }
+                }}
+              >
+                <View style={styles.socialButtonContent}>
+                  <Text style={styles.socialButtonIcon}>{getProviderIcon(provider.name)}</Text>
+                  {/* buttonText is an operator-configured full label; the bare displayName
+                    stays the mobile fallback (matches the Swift component). */}
+                  <Text style={styles.socialButtonText}>
+                    {provider.buttonText?.trim() ? provider.buttonText : provider.displayName}
+                  </Text>
+                </View>
+              </Pressable>
+            ))}
         </View>
       )}
 
