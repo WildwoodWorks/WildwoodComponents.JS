@@ -7,6 +7,7 @@ export function AuthenticationTest() {
   const [showPasswordField, setShowPasswordField] = useState(true);
   const [showDetailedErrors, setShowDetailedErrors] = useState(false);
   const [offerPasskeySetupOnSignup, setOfferPasskeySetupOnSignup] = useState(true);
+  const [showPasskeySignIn, setShowPasskeySignIn] = useState(true);
   const [title, setTitle] = useState('Sign In');
   const [lastResponse, setLastResponse] = useState<AuthenticationResponse | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
@@ -31,11 +32,13 @@ export function AuthenticationTest() {
         showPasswordField: { type: 'boolean', value: showPasswordField },
         showDetailedErrors: { type: 'boolean', value: showDetailedErrors },
         offerPasskeySetupOnSignup: { type: 'boolean', value: offerPasskeySetupOnSignup },
+        showPasskeySignIn: { type: 'boolean', value: showPasskeySignIn },
       }}
       onSettingChange={(key, value) => {
         if (key === 'showPasswordField') setShowPasswordField(value as boolean);
         if (key === 'showDetailedErrors') setShowDetailedErrors(value as boolean);
         if (key === 'offerPasskeySetupOnSignup') setOfferPasskeySetupOnSignup(value as boolean);
+        if (key === 'showPasskeySignIn') setShowPasskeySignIn(value as boolean);
         if (key === 'title') setTitle(value as string);
       }}
     >
@@ -44,6 +47,7 @@ export function AuthenticationTest() {
         showPasswordField={showPasswordField}
         showDetailedErrors={showDetailedErrors}
         offerPasskeySetupOnSignup={offerPasskeySetupOnSignup}
+        showPasskeySignIn={showPasskeySignIn}
         onAuthenticationSuccess={handleSuccess}
         onAuthenticationError={handleError}
       />
