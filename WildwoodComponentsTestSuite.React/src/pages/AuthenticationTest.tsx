@@ -6,6 +6,7 @@ import { ComponentTestPage } from '../components/shared/ComponentTestPage';
 export function AuthenticationTest() {
   const [showPasswordField, setShowPasswordField] = useState(true);
   const [showDetailedErrors, setShowDetailedErrors] = useState(false);
+  const [offerPasskeySetupOnSignup, setOfferPasskeySetupOnSignup] = useState(true);
   const [title, setTitle] = useState('Sign In');
   const [lastResponse, setLastResponse] = useState<AuthenticationResponse | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
@@ -29,10 +30,12 @@ export function AuthenticationTest() {
         title: { type: 'text', value: title },
         showPasswordField: { type: 'boolean', value: showPasswordField },
         showDetailedErrors: { type: 'boolean', value: showDetailedErrors },
+        offerPasskeySetupOnSignup: { type: 'boolean', value: offerPasskeySetupOnSignup },
       }}
       onSettingChange={(key, value) => {
         if (key === 'showPasswordField') setShowPasswordField(value as boolean);
         if (key === 'showDetailedErrors') setShowDetailedErrors(value as boolean);
+        if (key === 'offerPasskeySetupOnSignup') setOfferPasskeySetupOnSignup(value as boolean);
         if (key === 'title') setTitle(value as string);
       }}
     >
@@ -40,6 +43,7 @@ export function AuthenticationTest() {
         title={title}
         showPasswordField={showPasswordField}
         showDetailedErrors={showDetailedErrors}
+        offerPasskeySetupOnSignup={offerPasskeySetupOnSignup}
         onAuthenticationSuccess={handleSuccess}
         onAuthenticationError={handleError}
       />
@@ -51,11 +55,11 @@ export function AuthenticationTest() {
             <dt>Email</dt>
             <dd>{lastResponse.email}</dd>
             <dt>Name</dt>
-            <dd>{lastResponse.firstName} {lastResponse.lastName}</dd>
-            <dt>Token</dt>
-            <dd style={{ wordBreak: 'break-all', fontSize: 12 }}>
-              {lastResponse.jwtToken?.substring(0, 40)}...
+            <dd>
+              {lastResponse.firstName} {lastResponse.lastName}
             </dd>
+            <dt>Token</dt>
+            <dd style={{ wordBreak: 'break-all', fontSize: 12 }}>{lastResponse.jwtToken?.substring(0, 40)}...</dd>
           </dl>
         </div>
       )}

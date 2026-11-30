@@ -79,7 +79,7 @@ function MyApp() {
   on their own as `RegistrationSubscriptionPricing`, `RegistrationSubscriptionSignup` and
   `RegistrationSubscriptionManage`, so a landing page can import the pricing view without dragging
   the admin surfaces along. See [Registration & Subscription](#registration--subscription).
-- `AuthenticationComponent` — Login/register with OAuth, passkeys, 2FA. When the app requires 2FA and the user has none, it shows two-factor setup (view `twoFactorEnrollment`) and calls `onAuthenticationSuccess` only after the user enrolls and the session is refreshed
+- `AuthenticationComponent` — Login/register with OAuth, passkeys, 2FA. When the app requires 2FA and the user has none, it shows two-factor setup (view `twoFactorEnrollment`) and calls `onAuthenticationSuccess` only after the user enrolls and the session is refreshed. A newly registered user is then offered an optional passkey (view `passkeySetup`, embedding `PasskeyManagementComponent`, with "Skip for now" / "Continue") before `onAuthenticationSuccess`, when the browser supports WebAuthn (or `createPasskeyCredential` is supplied) and passkeys are enabled for the app; set `offerPasskeySetupOnSignup={false}` to opt out
 - `AIChatComponent` — Chat UI with sessions, messages, TTS and voice input
   ([details](#voice-input-in-aichatcomponent))
 - `AIProxyComponent` — Direct AI model interaction

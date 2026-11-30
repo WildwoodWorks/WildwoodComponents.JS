@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import type {
   AuthenticationResponse,
   LoginRequest,
@@ -12,6 +12,7 @@ import type {
   WildwoodClient,
 } from '@wildwood/core';
 import { useWildwood } from './useWildwood.js';
+import { shouldOfferPasskeySetup } from '../authentication/passkeySignupStep.js';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -25,7 +26,9 @@ export type AuthView =
   | 'forgotPassword'
   | 'disclaimers'
   /** Signed in, but the app requires two-factor and the user has none: set it up before continuing. */
-  | 'twoFactorEnrollment';
+  | 'twoFactorEnrollment'
+  /** A newly registered user is offered an optional passkey before sign-in completes. */
+  | 'passkeySetup';
 
 export interface UseAuthenticationLogicOptions {
   appId?: string;
@@ -45,6 +48,20 @@ export interface UseAuthenticationLogicOptions {
    * `OnTwoFactorEnrollmentRequired`.
    */
   onTwoFactorEnrollmentRequired?: (response: AuthenticationResponse) => void;
+  /**
+   * Offer a newly registered user the chance to add a passkey before sign-in completes (the
+   * 'passkeySetup' view). Only offered when `canCreatePasskey` is true and passkeys are enabled for
+   * the app; the user can always skip. Defaults to `true`; set `false` to report
+   * `onAuthenticationSuccess` straight after registration. Same contract as .NET's
+   * `OfferPasskeySetupOnSignup`.
+   */
+  offerPasskeySetupOnSignup?: boolean;
+  /**
+   * This device can create a passkey. The UI package decides: on the web, WebAuthn is available or
+   * the host supplied a creation ceremony; on React Native, the host injected one. Defaults to
+   * `false`, which never offers the passkey step.
+   */
+  canCreatePasskey?: boolean;
 }
 
 export interface UseAuthenticationLogicReturn {
@@ -139,6 +156,15 @@ export interface UseAuthenticationLogicReturn {
    * when the restriction is lifted, completes sign-in.
    */
   handleTwoFactorEnrollmentComplete: () => Promise<void>;
+  /** On the 'passkeySetup' view: a passkey was added, renamed or removed (wire to `onPasskeysChanged`). */
+  handlePasskeySetupChanged: () => void;
+  /**
+   * On the 'passkeySetup' view: skip or continue. Leaves the step and reports
+   * `onAuthenticationSuccess` with the held sign-in response, once.
+   */
+  finishPasskeySetup: () => void;
+  /** A passkey changed during the 'passkeySetup' view: show "Continue" rather than "Skip for now". */
+  passkeyAdded: boolean;
   toggleMode: () => void;
   resolveTitle: () => string;
 
@@ -166,6 +192,8 @@ export function useAuthenticationLogic(options: UseAuthenticationLogicOptions): 
     onAuthenticationSuccess,
     onAuthenticationError,
     onTwoFactorEnrollmentRequired,
+    offerPasskeySetupOnSignup = true,
+    canCreatePasskey = false,
   } = options;
 
   const client = useWildwood();
@@ -217,8 +245,19 @@ export function useAuthenticationLogic(options: UseAuthenticationLogicOptions): 
   // Pending auth response (stored between views)
   const [pendingAuth, setPendingAuth] = useState<AuthenticationResponse | null>(null);
 
+  // Passkey setup after sign-up. The new-signup mark is set by the registration path and consumed
+  // (one-shot) when sign-in completes; `userId` is the account the registration signed in as, so a
+  // completing sign-in for a different user is not treated as a signup. The held response is a ref
+  // so a double Skip/Continue cannot report success twice.
+  const newSignupRef = useRef<{ userId: string | null } | null>(null);
+  const passkeySetupResponseRef = useRef<AuthenticationResponse | null>(null);
+  const [passkeyAdded, setPasskeyAdded] = useState(false);
+
   // Wrapped setView that resets 2FA/pending state when navigating back to login
   const setView = useCallback((nextView: AuthView) => {
+    if (nextView !== 'passkeySetup') {
+      passkeySetupResponseRef.current = null;
+    }
     if (nextView === 'login' || nextView === 'register') {
       setTwoFactorSessionId('');
       setTwoFactorCode('');
@@ -273,12 +312,62 @@ export function useAuthenticationLogic(options: UseAuthenticationLogicOptions): 
   // ---------------------------------------------------------------------------
   // Complete auth flow (called after all checks pass)
   // ---------------------------------------------------------------------------
+  // Sign-in is complete and unrestricted. A newly registered user may be offered a passkey first;
+  // the 'passkeySetup' view reports success itself (finishPasskeySetup) when they skip or continue.
+  // Any failure to decide eligibility reports success, so sign-in is never blocked.
+  const succeedOrOfferPasskey = useCallback(
+    async (response: AuthenticationResponse) => {
+      const mark = newSignupRef.current;
+      newSignupRef.current = null;
+
+      let isNewSignup = mark !== null;
+      if (isNewSignup && mark?.userId && response.userId && mark.userId !== response.userId) {
+        isNewSignup = false;
+      }
+
+      // The embedded passkey manager falls back to the client's appId, so the offer does too.
+      const passkeyAppId = appId ?? client.config.appId;
+      if (!isNewSignup || !offerPasskeySetupOnSignup || !canCreatePasskey || !passkeyAppId || !response.jwtToken) {
+        onAuthenticationSuccess?.(response);
+        return;
+      }
+
+      let appPasskeyEnabled = false;
+      try {
+        appPasskeyEnabled = await client.auth.isPasskeyEnabled(passkeyAppId);
+      } catch {
+        appPasskeyEnabled = false;
+      }
+
+      if (
+        !shouldOfferPasskeySetup({
+          isNewSignup,
+          offerPasskeySetup: offerPasskeySetupOnSignup,
+          canCreatePasskey,
+          appPasskeyEnabled,
+        })
+      ) {
+        onAuthenticationSuccess?.(response);
+        return;
+      }
+
+      passkeySetupResponseRef.current = response;
+      setPasskeyAdded(false);
+      setViewInternal('passkeySetup');
+    },
+    [client, appId, offerPasskeySetupOnSignup, canCreatePasskey, onAuthenticationSuccess],
+  );
+
   // Signed in. If the app requires two-factor and the user has none, the session is restricted to
-  // enrollment: hold them on the enrollment view instead of reporting success.
+  // enrollment: hold them on the enrollment view instead of reporting success. Enrollment comes
+  // before the passkey offer, because a restricted token cannot reach the passkey API.
   const finishSignIn = useCallback(
-    (response: AuthenticationResponse) => {
+    async (response: AuthenticationResponse) => {
       if (response.requiresTwoFactorEnrollment || client.session.isTwoFactorEnrollmentPending) {
         if (onTwoFactorEnrollmentRequired) {
+          // The host takes the flow from here and never returns it to this component, so a
+          // pending new-signup mark must not linger into a later, unrelated sign-in.
+          newSignupRef.current = null;
           onTwoFactorEnrollmentRequired(response);
           return;
         }
@@ -286,15 +375,15 @@ export function useAuthenticationLogic(options: UseAuthenticationLogicOptions): 
         setViewInternal('twoFactorEnrollment');
         return;
       }
-      onAuthenticationSuccess?.(response);
+      await succeedOrOfferPasskey(response);
     },
-    [client, onAuthenticationSuccess, onTwoFactorEnrollmentRequired],
+    [client, onTwoFactorEnrollmentRequired, succeedOrOfferPasskey],
   );
 
   const completeAuth = useCallback(
     async (response: AuthenticationResponse) => {
       await client.session.login(response);
-      finishSignIn(response);
+      await finishSignIn(response);
     },
     [client, finishSignIn],
   );
@@ -393,6 +482,10 @@ export function useAuthenticationLogic(options: UseAuthenticationLogicOptions): 
       };
 
       const response = await client.auth.register(request);
+      // A new account: completing sign-in may offer the passkey step (after disclaimers and any
+      // required two-factor enrollment, both of which finish sign-in later).
+      // Only a registration that signed in (returned a token) counts, as .NET's auto-login path.
+      newSignupRef.current = response.jwtToken ? { userId: response.userId || null } : null;
       await processAuthResponse(response);
     } catch (err) {
       handleError(err);
@@ -576,7 +669,7 @@ export function useAuthenticationLogic(options: UseAuthenticationLogicOptions): 
       );
 
       // Session already stored above; finish (or move on to required two-factor setup)
-      finishSignIn(pendingAuth);
+      await finishSignIn(pendingAuth);
     } catch (err) {
       handleError(err);
     } finally {
@@ -598,13 +691,30 @@ export function useAuthenticationLogic(options: UseAuthenticationLogicOptions): 
       }
       const user = client.session.user ?? pendingAuth;
       setPendingAuth(null);
-      if (user) onAuthenticationSuccess?.(user);
+      // A new account may be offered a passkey now that the token is unrestricted.
+      if (user) await succeedOrOfferPasskey(user);
     } catch (err) {
       handleError(err);
     } finally {
       setIsLoading(false);
     }
-  }, [client, pendingAuth, onAuthenticationSuccess, clearMessages, handleError]);
+  }, [client, pendingAuth, succeedOrOfferPasskey, clearMessages, handleError]);
+
+  // ---------------------------------------------------------------------------
+  // Passkey setup after sign-up
+  // ---------------------------------------------------------------------------
+  const handlePasskeySetupChanged = useCallback(() => {
+    setPasskeyAdded(true);
+  }, []);
+
+  const finishPasskeySetup = useCallback(() => {
+    const response = passkeySetupResponseRef.current;
+    if (!response) return;
+    passkeySetupResponseRef.current = null;
+    setPasskeyAdded(false);
+    setView('login');
+    onAuthenticationSuccess?.(response);
+  }, [setView, onAuthenticationSuccess]);
 
   // ---------------------------------------------------------------------------
   // View helpers
@@ -645,6 +755,8 @@ export function useAuthenticationLogic(options: UseAuthenticationLogicOptions): 
         return 'Accept Disclaimers';
       case 'twoFactorEnrollment':
         return 'Set Up Two-Factor Authentication';
+      case 'passkeySetup':
+        return 'Add a Passkey';
       default:
         return 'Sign In';
     }
@@ -745,6 +857,9 @@ export function useAuthenticationLogic(options: UseAuthenticationLogicOptions): 
     handleForgotPasswordSubmit,
     handleAcceptDisclaimers,
     handleTwoFactorEnrollmentComplete,
+    handlePasskeySetupChanged,
+    finishPasskeySetup,
+    passkeyAdded,
     toggleMode,
     resolveTitle,
 

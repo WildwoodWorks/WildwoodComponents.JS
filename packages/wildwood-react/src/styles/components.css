@@ -6680,3 +6680,19 @@ img.ww-avatar {
   flex: 1 1 12rem;
   margin-bottom: 0;
 }
+
+/* ---- Passkey setup after sign-up (AuthenticationComponent 'passkeySetup' view) ---- */
+.ww-passkey-onboarding-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.ww-passkey-onboarding-intro h3 {
+  color: var(--ww-text-primary, #212529);
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+}
+.ww-passkey-onboarding-intro p {
+  margin: 0;
+}
