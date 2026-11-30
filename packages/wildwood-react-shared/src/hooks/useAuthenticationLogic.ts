@@ -13,6 +13,8 @@ import type {
 } from '@wildwood/core';
 import { useWildwood } from './useWildwood.js';
 import { shouldOfferPasskeySetup } from '../authentication/passkeySignupStep.js';
+import { isPasskeyCancellation, isPasskeyProvider, shouldShowPasskeySignIn } from '../authentication/passkeySignIn.js';
+import type { PasskeyCredentialAuthenticator } from '../authentication/passkeySignIn.js';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -62,6 +64,18 @@ export interface UseAuthenticationLogicOptions {
    * `false`, which never offers the passkey step.
    */
   canCreatePasskey?: boolean;
+  /**
+   * Show the "Sign in with Passkey" button on the login view. It appears only when
+   * `authenticatePasskeyCredential` is supplied and the server reports passkeys enabled for the app.
+   * Defaults to `true`.
+   */
+  showPasskeySignIn?: boolean;
+  /**
+   * The passkey assertion ceremony. The UI package decides: on the web, WebAuthn's
+   * `navigator.credentials.get` (or the host's own); on React Native, the host injects one. Without
+   * one, passkey sign-in is never offered.
+   */
+  authenticatePasskeyCredential?: PasskeyCredentialAuthenticator;
 }
 
 export interface UseAuthenticationLogicReturn {
@@ -165,6 +179,18 @@ export interface UseAuthenticationLogicReturn {
   finishPasskeySetup: () => void;
   /** A passkey changed during the 'passkeySetup' view: show "Continue" rather than "Skip for now". */
   passkeyAdded: boolean;
+  /**
+   * The login view shows "Sign in with Passkey": the host allows it, a ceremony is available, and
+   * the server reports passkeys enabled for the app. False until that check answers, and on any
+   * failure.
+   */
+  passkeySignInAvailable: boolean;
+  /**
+   * Signs in with a passkey: asks the server for options, runs the ceremony, verifies the
+   * assertion, then follows the same path as a password sign-in (two-factor, forced reset,
+   * disclaimers, required enrollment). A cancelled prompt reports nothing.
+   */
+  handlePasskeySignIn: () => Promise<void>;
   toggleMode: () => void;
   resolveTitle: () => string;
 
@@ -194,6 +220,8 @@ export function useAuthenticationLogic(options: UseAuthenticationLogicOptions): 
     onTwoFactorEnrollmentRequired,
     offerPasskeySetupOnSignup = true,
     canCreatePasskey = false,
+    showPasskeySignIn = true,
+    authenticatePasskeyCredential,
   } = options;
 
   const client = useWildwood();
@@ -286,10 +314,36 @@ export function useAuthenticationLogic(options: UseAuthenticationLogicOptions): 
       ]);
       setAuthConfig(ac);
       setCaptchaConfig(cc);
-      setProviders(prov);
+      // Passkeys are signed in with the login view's own button, never as an OAuth redirect.
+      setProviders(prov.filter((p) => !isPasskeyProvider(p)));
     };
     load();
   }, [appId, client]);
+
+  // Passkey sign-in: offered only when the server says passkeys are enabled for the app. The
+  // passkey manager falls back to the client's appId, so this does too.
+  const [passkeySignInAvailable, setPasskeySignInAvailable] = useState(false);
+  const canAuthenticateWithPasskey = !!authenticatePasskeyCredential;
+  const passkeySignInAppId = appId ?? client.config.appId;
+  useEffect(() => {
+    if (!showPasskeySignIn || !canAuthenticateWithPasskey || !passkeySignInAppId) {
+      setPasskeySignInAvailable(false);
+      return;
+    }
+    let current = true;
+    client.auth
+      .isPasskeyEnabled(passkeySignInAppId)
+      .catch(() => false)
+      .then((appPasskeyEnabled) => {
+        if (!current) return;
+        setPasskeySignInAvailable(
+          shouldShowPasskeySignIn({ showPasskeySignIn, canAuthenticateWithPasskey, appPasskeyEnabled }),
+        );
+      });
+    return () => {
+      current = false;
+    };
+  }, [client, passkeySignInAppId, showPasskeySignIn, canAuthenticateWithPasskey]);
 
   // ---------------------------------------------------------------------------
   // Helpers
@@ -456,6 +510,31 @@ export function useAuthenticationLogic(options: UseAuthenticationLogicOptions): 
     clearMessages,
     handleError,
   ]);
+
+  // ---------------------------------------------------------------------------
+  // Passkey sign-in
+  // ---------------------------------------------------------------------------
+  const handlePasskeySignIn = useCallback(async () => {
+    clearMessages();
+    if (!authenticatePasskeyCredential || !passkeySignInAppId) return;
+    // An existing account signing in: never the post-sign-up passkey offer.
+    newSignupRef.current = null;
+    setIsLoading(true);
+
+    try {
+      const options = await client.auth.getPasskeyAuthenticationOptions(passkeySignInAppId);
+      const credential = await authenticatePasskeyCredential(options);
+      const response = await client.auth.verifyPasskeyAuthentication(passkeySignInAppId, credential);
+      await processAuthResponse(response);
+    } catch (err) {
+      // The user dismissed the prompt: nothing failed, so say nothing.
+      if (!isPasskeyCancellation(err)) {
+        handleError(err);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [authenticatePasskeyCredential, passkeySignInAppId, client, processAuthResponse, clearMessages, handleError]);
 
   // ---------------------------------------------------------------------------
   // Registration
@@ -860,6 +939,8 @@ export function useAuthenticationLogic(options: UseAuthenticationLogicOptions): 
     handlePasskeySetupChanged,
     finishPasskeySetup,
     passkeyAdded,
+    passkeySignInAvailable,
+    handlePasskeySignIn,
     toggleMode,
     resolveTitle,
 
