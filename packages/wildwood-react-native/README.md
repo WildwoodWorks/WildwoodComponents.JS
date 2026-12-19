@@ -59,6 +59,7 @@ All components render using React Native primitives (`View`, `Text`, `TextInput`
 - `NotificationComponent`, `NotificationToastComponent`
 - `TwoFactorSettingsComponent`, `TokenRegistrationComponent`
 - `PasskeyManagementComponent` — list, rename and remove the user's passkeys; adding one needs a host-supplied `createCredential` ceremony (the package takes no passkey native module), otherwise the add control is replaced by a notice
+- `AccountDeletionComponent`: delete my account (password or emailed code, a typed `DELETE` guard, the grace period with "Keep my account") and download my data, shared through the platform share sheet unless the host passes `onExport`; `PendingDeletionBanner` shows a scheduled deletion after sign-in; `useAccountDeletion` is the headless hook
 - `AuthenticationComponent` holds a user on two-factor setup when the app requires 2FA and they have none (same flow as `@wildwood/react`)
   - It does **not** offer the post-sign-up passkey step that `@wildwood/react`'s and Blazor's `AuthenticationComponent` offer: that step follows the component's own registration, and the React Native component has no registration form (sign-up goes through `TokenRegistrationComponent`). `PasskeyManagementComponent` (with a host `createCredential`) is the way to add a passkey on React Native.
   - It shows "Sign in with Passkey" (`testID="passkey-sign-in"`) when the host supplies `authenticatePasskeyCredential` and passkeys are enabled for the app. React Native has no built-in WebAuthn, so the host runs the assertion with its own passkey module: receive the server's options, resolve with the WebAuthn assertion JSON (binary fields base64url-encoded), and reject with an error named `NotAllowedError` when the user cancels, which shows no error. Set `showPasskeySignIn={false}` to hide the button.
@@ -79,6 +80,7 @@ These components have full core/react/react-native coverage (`node` is server-si
 | Two-Factor | twoFactorService | ✓ | ✓ | -- |
 | Disclaimers | disclaimerService | ✓ | ✓ | -- |
 | Feedback | feedbackService | ✓ | ✓ | -- |
+| Account deletion | accountService | ✓ | ✓ | verifyErasureWebhook |
 
 **OAuth in `AuthenticationComponent`** — React Native has no popup window, so the browser step is injected: pass `onProviderSignIn={(provider, authorizationUrl) => Promise<string | null>}`, open the URL with `expo-auth-session`/`expo-web-browser`, and resolve with the provider token/authorization code from the callback (or `null` if cancelled). The component completes the login via `loginWithProvider`. Provider buttons are hidden when the prop is omitted — same injection pattern as `FeedbackComponent`'s `captureScreenshot`, so there is no hard Expo dependency.
 

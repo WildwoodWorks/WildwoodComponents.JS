@@ -44,6 +44,8 @@ export type {
   UsePasskeyManagementOptions,
   UsePasskeyManagementReturn,
 } from './hooks/usePasskeyManagement';
+export { useAccountDeletion, deletionEndedSessions, formatDeletionDate } from './hooks/useAccountDeletion';
+export type { UseAccountDeletionOptions, UseAccountDeletionReturn } from './hooks/useAccountDeletion';
 export { useDisclaimer } from './hooks/useDisclaimer';
 export type { UseDisclaimerReturn } from './hooks/useDisclaimer';
 export { useConsent } from './hooks/useConsent';
@@ -212,6 +214,20 @@ export { TwoFactorSettingsComponent } from './components/TwoFactorSettingsCompon
 export type { TwoFactorSettingsComponentProps } from './components/TwoFactorSettingsComponent';
 export { PasskeyManagementComponent } from './components/security/PasskeyManagementComponent';
 export type { PasskeyManagementComponentProps } from './components/security/PasskeyManagementComponent';
+
+// Account (delete my account, download my data)
+export { AccountDeletionComponent } from './components/account/AccountDeletionComponent';
+export type { AccountDeletionComponentProps } from './components/account/AccountDeletionComponent';
+export { PendingDeletionBanner } from './components/account/PendingDeletionBanner';
+export type { PendingDeletionBannerProps } from './components/account/PendingDeletionBanner';
+export {
+  accountDeletionBody,
+  canSubmitDeletion,
+  gracePeriodText,
+  ACCOUNT_DELETION_CONFIRM_WORD,
+  ACCOUNT_DELETION_TEST_IDS,
+} from './components/account/accountDeletionView';
+export type { AccountDeletionBody } from './components/account/accountDeletionView';
 export { DisclaimerComponent } from './components/DisclaimerComponent';
 export type { DisclaimerComponentProps } from './components/DisclaimerComponent';
 export { ConsentComponent } from './components/ConsentComponent';
