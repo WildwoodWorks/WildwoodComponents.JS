@@ -16,6 +16,7 @@ import { PaymentService } from '../payment/paymentService.js';
 import { NotificationService } from '../notifications/notificationService.js';
 import { NotificationInboxService } from '../notifications/notificationInboxService.js';
 import { TwoFactorService } from '../security/twoFactorService.js';
+import { AccountService } from '../account/accountService.js';
 import { CaptchaService } from '../security/captchaService.js';
 import { DisclaimerService } from '../features/disclaimerService.js';
 import { ConsentService } from '../consent/consentService.js';
@@ -39,6 +40,8 @@ export interface WildwoodClient {
   /** Backend-connected notification inbox (bell + list + preferences). Distinct from `notifications` (toast queue). */
   readonly notificationInbox: NotificationInboxService;
   readonly twoFactor: TwoFactorService;
+  /** Account self-service: delete the account (GDPR Art. 17) and download a copy of its data (Art. 15/20). */
+  readonly account: AccountService;
   readonly captcha: CaptchaService;
   readonly disclaimer: DisclaimerService;
   readonly consent: ConsentService;
@@ -73,6 +76,7 @@ export function createWildwoodClient(config: WildwoodConfig): WildwoodClient {
   // Backend-connected inbox needs the raw token (fetch transport, one-shot 401), like DocumentService.
   const notificationInbox = new NotificationInboxService(config, events, () => session.accessToken);
   const twoFactor = new TwoFactorService(http);
+  const account = new AccountService(http);
   const captcha = new CaptchaService();
   const disclaimer = new DisclaimerService(http, config.appId ?? '');
   const consent = new ConsentService(http, config.appId ?? '', config.consent);
@@ -98,6 +102,7 @@ export function createWildwoodClient(config: WildwoodConfig): WildwoodClient {
     notifications,
     notificationInbox,
     twoFactor,
+    account,
     captcha,
     disclaimer,
     consent,

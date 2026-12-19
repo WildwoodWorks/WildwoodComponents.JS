@@ -145,7 +145,15 @@ export class HttpClient {
         // 1 — spent the refresh and then threw the original 401 without ever replaying, leaving
         // the caller signed out with a fresh token in hand. The `refreshReplayUsed` flag, not
         // the attempt index, is what keeps this to a single refresh per request.
-        if (!refreshReplayUsed && lastError.status === 401 && !options?.skipAuth && this.on401Refresh) {
+        // `skipRefreshReplay` opts out for the few endpoints whose HANDLER answers 401 (a wrong
+        // confirmation password): replaying those would repeat the attempt and count it twice.
+        if (
+          !refreshReplayUsed &&
+          lastError.status === 401 &&
+          !options?.skipAuth &&
+          !options?.skipRefreshReplay &&
+          this.on401Refresh
+        ) {
           const refreshed = await this.on401Refresh();
           if (refreshed) {
             refreshReplayUsed = true;
