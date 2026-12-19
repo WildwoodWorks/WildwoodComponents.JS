@@ -46,6 +46,8 @@ export type {
   UsePasskeyManagementOptions,
   UsePasskeyManagementReturn,
 } from './hooks/usePasskeyManagement.js';
+export { useAccountDeletion, deletionEndedSessions, formatDeletionDate } from './hooks/useAccountDeletion.js';
+export type { UseAccountDeletionOptions, UseAccountDeletionReturn } from './hooks/useAccountDeletion.js';
 export { useDisclaimer } from './hooks/useDisclaimer.js';
 export type { UseDisclaimerReturn } from './hooks/useDisclaimer.js';
 export { useConsent } from './hooks/useConsent.js';
@@ -119,6 +121,16 @@ export { TwoFactorSettingsComponent } from './components/twofactor/TwoFactorSett
 export type { TwoFactorSettingsComponentProps } from './components/twofactor/TwoFactorSettingsComponent.js';
 export { PasskeyManagementComponent } from './components/security/PasskeyManagementComponent.js';
 export type { PasskeyManagementComponentProps } from './components/security/PasskeyManagementComponent.js';
+
+// Account (delete my account, download my data)
+export {
+  AccountDeletionComponent,
+  ACCOUNT_DELETION_CONFIRM_WORD,
+} from './components/account/AccountDeletionComponent.js';
+export type { AccountDeletionComponentProps } from './components/account/AccountDeletionComponent.js';
+export { PendingDeletionBanner } from './components/account/PendingDeletionBanner.js';
+export type { PendingDeletionBannerProps } from './components/account/PendingDeletionBanner.js';
+export { downloadAccountExport } from './components/account/downloadExport.js';
 export { DisclaimerComponent } from './components/disclaimer/DisclaimerComponent.js';
 export type { DisclaimerComponentProps } from './components/disclaimer/DisclaimerComponent.js';
 export { ConsentBanner } from './components/consent/ConsentBanner.js';

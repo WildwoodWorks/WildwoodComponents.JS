@@ -6696,3 +6696,51 @@ img.ww-avatar {
 .ww-passkey-onboarding-intro p {
   margin: 0;
 }
+
+/* ---- Account deletion (AccountDeletionComponent, PendingDeletionBanner) ---- */
+.ww-account-deletion .ww-account-deletion-loading {
+  display: flex;
+  justify-content: center;
+  padding: 0.75rem 0;
+}
+.ww-account-deletion-section {
+  padding: 1rem 0;
+}
+.ww-account-deletion-section + .ww-account-deletion-section {
+  border-top: 1px solid var(--ww-border-color, #dee2e6);
+}
+.ww-account-deletion-heading {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.ww-account-deletion .ww-form-group {
+  margin-bottom: 0.75rem;
+}
+.ww-account-deletion .ww-form-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 20rem;
+}
+.ww-account-deletion-pending {
+  color: var(--ww-text-color, #212529);
+}
+.ww-account-deletion-scheduled,
+.ww-account-deletion-erased {
+  padding: 0.75rem 0;
+}
+.ww-account-deletion-erased code {
+  font-family: var(--ww-font-family-mono, monospace);
+  word-break: break-all;
+}
+.ww-pending-deletion {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.ww-pending-deletion-error {
+  flex-basis: 100%;
+  color: var(--ww-danger, #dc3545);
+}

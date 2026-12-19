@@ -44,6 +44,11 @@ export function NavMenu() {
             Two-Factor Settings
           </NavLink>
         </li>
+        <li>
+          <NavLink to="/account-deletion" className={({ isActive }) => (isActive ? 'active' : '')}>
+            Account Deletion
+          </NavLink>
+        </li>
         <li className="nav-section">AI & Messaging</li>
         <li>
           <NavLink to="/ai-chat" className={({ isActive }) => (isActive ? 'active' : '')}>
