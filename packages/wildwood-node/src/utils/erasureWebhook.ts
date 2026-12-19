@@ -131,19 +131,40 @@ export interface ErasureWebhookMiddlewareOptions {
   /** Called for WildwoodAdmin's "Send test event"; nothing is erased. */
   onTestEvent?: (event: ErasureWebhookEvent, req: Request) => void | Promise<void>;
   toleranceSeconds?: number;
+  /** Largest body read before the signature is checked. Defaults to {@link ERASURE_WEBHOOK_MAX_BODY_BYTES}. */
+  maxBodyBytes?: number;
 }
 
-async function readRawBody(req: Request): Promise<Buffer | string | undefined> {
+/** The event is a few hundred bytes; the cap keeps an unauthenticated request from filling memory. */
+export const ERASURE_WEBHOOK_MAX_BODY_BYTES = 64 * 1024;
+
+class BodyTooLargeError extends Error {}
+
+async function readRawBody(req: Request, maxBytes: number): Promise<Buffer | string | undefined> {
   const body: unknown = (req as { body?: unknown }).body;
-  if (Buffer.isBuffer(body)) return body;
-  if (typeof body === 'string') return body;
+  if (Buffer.isBuffer(body)) {
+    if (body.length > maxBytes) throw new BodyTooLargeError();
+    return body;
+  }
+  if (typeof body === 'string') {
+    if (Buffer.byteLength(body) > maxBytes) throw new BodyTooLargeError();
+    return body;
+  }
   // A JSON body parser already consumed and re-shaped the body: the original bytes are gone.
   if (body !== undefined && body !== null && !(typeof body === 'object' && Object.keys(body).length === 0)) {
     return undefined;
   }
   if (req.readableEnded || !req.readable) return undefined;
+  const declared = Number(req.headers?.['content-length']);
+  if (Number.isFinite(declared) && declared > maxBytes) throw new BodyTooLargeError();
   const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : (chunk as Buffer));
+  let total = 0;
+  for await (const chunk of req) {
+    const buf = typeof chunk === 'string' ? Buffer.from(chunk) : (chunk as Buffer);
+    total += buf.length;
+    if (total > maxBytes) throw new BodyTooLargeError();
+    chunks.push(buf);
+  }
   return Buffer.concat(chunks);
 }
 
@@ -153,17 +174,26 @@ async function readRawBody(req: Request): Promise<Buffer | string | undefined> {
  *
  * ```ts
  * app.post('/api/webhooks/wildwood/user-erased',
- *   express.raw({ type: 'application/json' }),
+ *   express.raw({ type: 'application/json', limit: '64kb' }),
  *   createErasureWebhookMiddleware({ secret: process.env.WILDWOOD_ERASURE_SECRET!, onErasure: (e) => eraseUser(e.userId) }));
  * ```
  *
- * Answers 401 for a bad signature or stale timestamp, 400 for a body that was already parsed,
+ * Answers 401 for a bad signature or stale timestamp, 413 for a body over `maxBodyBytes`, 400 for a body that was already parsed,
  * 500 when `onErasure` throws (so Wildwood retries), and 200 otherwise.
  */
 export function createErasureWebhookMiddleware(options: ErasureWebhookMiddlewareOptions) {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const raw = await readRawBody(req);
+      let raw: Buffer | string | undefined;
+      try {
+        raw = await readRawBody(req, options.maxBodyBytes ?? ERASURE_WEBHOOK_MAX_BODY_BYTES);
+      } catch (err) {
+        if (err instanceof BodyTooLargeError) {
+          res.status(413).json({ error: 'body_too_large' });
+          return;
+        }
+        throw err;
+      }
       if (raw === undefined) {
         res.status(400).json({ error: 'raw_body_required' });
         return;

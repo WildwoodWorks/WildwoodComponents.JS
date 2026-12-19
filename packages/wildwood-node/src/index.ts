@@ -34,6 +34,7 @@ export {
   ERASURE_WEBHOOK_HEADERS,
   ERASURE_WEBHOOK_EVENT,
   ERASURE_WEBHOOK_TOLERANCE_SECONDS,
+  ERASURE_WEBHOOK_MAX_BODY_BYTES,
 } from './utils/erasureWebhook.js';
 export type {
   ErasureWebhookEvent,

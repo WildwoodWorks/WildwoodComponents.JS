@@ -183,11 +183,19 @@ export function useAccountDeletion(options: UseAccountDeletionOptions = {}): Use
         opts.onDeletionScheduled?.(outcome);
       }
       if (deletionEndedSessions(outcome) && opts.signOutOnDeletion !== false) {
+        // The same full sign-out as useAuth().logout: AuthService clears the stored user and refresh
+        // token and emits authChanged (its server revoke is best-effort, and the API has already
+        // revoked every session), then SessionManager clears the session. SessionManager alone would
+        // leave the stored user behind, so the app would still look signed in.
         try {
-          // Local only: the API has already revoked every session, so a server sign-out would 401.
-          await client.session.logout();
+          await client.auth.logout();
         } catch {
           // The tokens are dead either way.
+        }
+        try {
+          await client.session.logout();
+        } catch {
+          // As above.
         }
       }
       end();

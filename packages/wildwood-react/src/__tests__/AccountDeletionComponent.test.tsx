@@ -28,6 +28,7 @@ function setUp(status: Partial<AccountDeletionStatus> = {}, props: Record<string
     .fn()
     .mockResolvedValue({ content: '{}', fileName: 'export.json', contentType: 'application/json' });
   client.session.logout = vi.fn().mockResolvedValue(undefined);
+  client.auth.logout = vi.fn().mockResolvedValue(undefined);
   const onExport = vi.fn();
   const callbacks = {
     onDeletionScheduled: vi.fn(),
@@ -76,6 +77,7 @@ describe('AccountDeletionComponent', () => {
     await waitFor(() => expect(callbacks.onDeletionScheduled).toHaveBeenCalled());
     expect(client.account.requestDeletion).toHaveBeenCalledWith({ password: 'secret', emailCode: undefined });
     await waitFor(() => expect(client.session.logout).toHaveBeenCalled());
+    expect(client.auth.logout).toHaveBeenCalled();
     expect(document.querySelector('[data-ww-account-deletion-state="scheduled"]')).toBeTruthy();
   });
 
@@ -102,6 +104,7 @@ describe('AccountDeletionComponent', () => {
 
     await screen.findByText(/being deleted/);
     expect(client.session.logout).not.toHaveBeenCalled();
+    expect(client.auth.logout).not.toHaveBeenCalled();
     expect(callbacks.onDeletionScheduled).not.toHaveBeenCalled();
     expect(callbacks.onDeletionCompleted).not.toHaveBeenCalled();
   });

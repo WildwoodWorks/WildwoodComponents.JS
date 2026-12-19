@@ -165,6 +165,25 @@ describe('createErasureWebhookMiddleware', () => {
     expect(onErasure).not.toHaveBeenCalled();
   });
 
+  it('answers 413 for a body over the cap without reading it into a verification', async () => {
+    const onErasure = vi.fn();
+    const big = Buffer.alloc(70 * 1024, 'a');
+    const req = { body: big, headers: headersFor(big.toString(), now) } as unknown as Request;
+    const { res, api } = mockRes();
+    await createErasureWebhookMiddleware({ secret: SECRET, onErasure })(req, api, vi.fn());
+    expect(res.statusCode).toBe(413);
+    expect(onErasure).not.toHaveBeenCalled();
+
+    const streamed = rawRequest('x'.repeat(200), { ...headersFor('x', now), 'content-length': '200' });
+    const small = mockRes();
+    await createErasureWebhookMiddleware({ secret: SECRET, onErasure, maxBodyBytes: 100 })(
+      streamed,
+      small.api,
+      vi.fn(),
+    );
+    expect(small.res.statusCode).toBe(413);
+  });
+
   it('passes an erasure failure to next so Wildwood retries', async () => {
     const body = JSON.stringify(event);
     const failure = new Error('db down');

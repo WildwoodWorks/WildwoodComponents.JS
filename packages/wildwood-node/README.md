@@ -201,7 +201,7 @@ import { createErasureWebhookMiddleware } from '@wildwood/node';
 
 app.post(
   '/api/webhooks/wildwood/user-erased',
-  express.raw({ type: 'application/json' }),
+  express.raw({ type: 'application/json', limit: '64kb' }),
   createErasureWebhookMiddleware({
     secret: process.env.WILDWOOD_ERASURE_SECRET!,
     onErasure: async (event) => {
