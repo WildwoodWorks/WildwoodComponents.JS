@@ -208,6 +208,7 @@ export function useAccountDeletion(options: UseAccountDeletionOptions = {}): Use
     begin();
     try {
       await client.account.cancelDeletion();
+      await client.session.clearPendingDeletion();
       await load();
       if (mounted.current) setSuccessMessage('Your account will not be deleted.');
       optionsRef.current.onDeletionCancelled?.();

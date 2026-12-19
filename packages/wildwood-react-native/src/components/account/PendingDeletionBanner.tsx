@@ -28,6 +28,7 @@ export function PendingDeletionBanner({ pending, style, onCancelled }: PendingDe
     setError(null);
     try {
       await client.account.cancelDeletion();
+      await client.session.clearPendingDeletion();
       setDismissed(true);
       onCancelled?.();
     } catch (err) {

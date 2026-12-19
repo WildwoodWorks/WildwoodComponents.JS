@@ -29,6 +29,7 @@ function setUp(status: Partial<AccountDeletionStatus> = {}, props: Record<string
     .mockResolvedValue({ content: '{}', fileName: 'export.json', contentType: 'application/json' });
   client.session.logout = vi.fn().mockResolvedValue(undefined);
   client.auth.logout = vi.fn().mockResolvedValue(undefined);
+  client.session.clearPendingDeletion = vi.fn().mockResolvedValue(undefined);
   const onExport = vi.fn();
   const callbacks = {
     onDeletionScheduled: vi.fn(),
@@ -151,6 +152,7 @@ describe('AccountDeletionComponent', () => {
 
     await screen.findByText('Your account will not be deleted.');
     expect(client.account.cancelDeletion).toHaveBeenCalled();
+    expect(client.session.clearPendingDeletion).toHaveBeenCalled();
     expect(callbacks.onDeletionCancelled).toHaveBeenCalled();
   });
 
@@ -192,6 +194,7 @@ describe('PendingDeletionBanner', () => {
   it('cancels the deletion and hides itself', async () => {
     const client = createTestClient();
     client.account.cancelDeletion = vi.fn().mockResolvedValue(undefined);
+    client.session.clearPendingDeletion = vi.fn().mockResolvedValue(undefined);
     const onCancelled = vi.fn();
     const { container } = render(
       <PendingDeletionBanner
@@ -202,6 +205,7 @@ describe('PendingDeletionBanner', () => {
     );
     fireEvent.click(container.querySelector('[data-ww-pending-deletion-cancel]') as HTMLButtonElement);
     await waitFor(() => expect(onCancelled).toHaveBeenCalled());
+    expect(client.session.clearPendingDeletion).toHaveBeenCalled();
     expect(container.querySelector('[data-ww-pending-deletion]')).toBeNull();
   });
 });
