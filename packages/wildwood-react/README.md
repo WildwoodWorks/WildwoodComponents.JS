@@ -90,6 +90,8 @@ function MyApp() {
 - `NotificationToastComponent` — Animated toast popups
 - `TwoFactorSettingsComponent` — 2FA setup wizard (enrolling lifts a required-enrollment restriction by refreshing the session)
 - `PasskeyManagementComponent` — the signed-in user's passkeys: add (browser WebAuthn ceremony), rename, remove; `usePasskeyManagement` is the headless hook
+- `AccountDeletionComponent`: delete my account (password or emailed code, a typed `DELETE` guard, the app's grace period with "Keep my account") and download my data (GDPR). `onDeletionScheduled` and `onDeletionCompleted` run before the local session is cleared; `useAccountDeletion` is the headless hook
+- `PendingDeletionBanner`: shown after sign-in while `pendingDeletion` is set, with "Keep my account"
 - `TokenRegistrationComponent` — Token-based registration (the signup view renders it for the form
   and the registration-token card)
 - `SubscriptionAdminComponent` — Subscription, plans, features, packs, usage and overrides

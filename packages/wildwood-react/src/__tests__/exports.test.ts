@@ -178,4 +178,11 @@ describe('@wildwood/react exports', () => {
   it('exports ErrorBoundary', () => {
     expect(WildwoodReact.ErrorBoundary).toBeDefined();
   });
+  // Account deletion
+  it('exports the account deletion component, banner, hook and download helper', () => {
+    expect(WildwoodReact.AccountDeletionComponent).toBeDefined();
+    expect(WildwoodReact.PendingDeletionBanner).toBeDefined();
+    expect(WildwoodReact.useAccountDeletion).toBeDefined();
+    expect(WildwoodReact.downloadAccountExport).toBeDefined();
+  });
 });

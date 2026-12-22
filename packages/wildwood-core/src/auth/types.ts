@@ -2,6 +2,7 @@
 // and WildwoodComponents.Shared/Models/WildwoodAuthModels.cs
 
 import type { AttributionPayload } from '../attribution/types.js';
+import type { PendingDeletion } from '../account/types.js';
 
 export interface LoginRequest {
   username: string;
@@ -69,6 +70,11 @@ export interface AuthenticationResponse {
    * enrolls and the session is refreshed. See `SessionManager.completeTwoFactorEnrollment`.
    */
   requiresTwoFactorEnrollment?: boolean;
+  /**
+   * Set while the user's account is scheduled for deletion (they signed in during the grace
+   * period). Show it, with a way to keep the account (client.account.cancelDeletion()).
+   */
+  pendingDeletion?: PendingDeletion | null;
   requiresPasswordReset: boolean;
   roles: string[];
   companyId?: string;

@@ -800,6 +800,14 @@ export class AuthService {
   }
 
   /** Get stored user data */
+  /**
+   * Replaces the stored sign-in response without touching the tokens. Session restore reads the
+   * user from here, so a change to the signed-in user that must survive a reload goes through it.
+   */
+  async updateStoredUser(user: AuthenticationResponse): Promise<void> {
+    await this.storage.setItem(STORAGE_KEYS.user, JSON.stringify(user));
+  }
+
   async getStoredUser(): Promise<AuthenticationResponse | null> {
     const json = await this.storage.getItem(STORAGE_KEYS.user);
     if (!json) return null;

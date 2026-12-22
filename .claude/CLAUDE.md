@@ -157,6 +157,35 @@ Forcing logout on 401 causes login loops during token refresh.
 | Creating custom login forms | Use `<AuthenticationComponent>` from SDK |
 | Polling `session.isInitialized` manually | Use `useAuth().isInitialized` (reactive) |
 
+## Account Deletion and Data Export (GDPR)
+
+Every Wildwood app gets "Delete my account" and "Download my data". The platform erases everything
+it holds; the app erases its own data when it receives the signed `user.erased` webhook.
+
+```jsx
+import { AccountDeletionComponent, PendingDeletionBanner } from '@wildwood/react';
+
+// Settings page. On a scheduled or completed deletion the callbacks run first, then the hook
+// clears the local session (the API has already revoked every session).
+<AccountDeletionComponent
+  onDeletionScheduled={() => navigate('/goodbye')}
+  onDeletionCompleted={(r) => navigate(`/account-deleted?ref=${r.erasureReference}`)}
+/>
+
+// After sign-in, while a deletion is scheduled:
+<PendingDeletionBanner pending={user?.pendingDeletion} />
+```
+
+- Core: `client.account` (`getDeletionStatus`, `sendDeletionCode`, `requestDeletion`,
+  `cancelDeletion`, `exportData`). `useAccountDeletion` is the headless hook.
+- Backend: `createErasureWebhookMiddleware` / `verifyErasureWebhook` from `@wildwood/node`, mounted
+  before any JSON parser. In .NET, `ErasureWebhookVerifier` from WildwoodComponents.Shared.
+- The API answers a wrong deletion password with 401 from the handler. `requestDeletion` sends
+  `skipRefreshReplay` so the HttpClient does not refresh and replay it, which would count the
+  attempt twice toward the account lockout. Do not remove it.
+- The signature is pinned by a golden test here, in WildwoodComponents.Net and in WildwoodAPI.
+  Change the signing input only with a new event version.
+
 ## Subscription Tiers, Usage & Pricing
 
 ### Hooks

@@ -368,4 +368,48 @@ describe('SessionManager', () => {
       expect(session.user).toBeNull();
     });
   });
+  describe('clearPendingDeletion', () => {
+    it('drops pendingDeletion from the user, persists it and emits authChanged', async () => {
+      const { session, events, storage } = createDeps();
+      await session.login(
+        mockAuthResponse({ pendingDeletion: { requestId: 'r1', scheduledFor: '2026-12-26T00:00:00Z' } }),
+      );
+      const handler = vi.fn();
+      events.on('authChanged', handler);
+
+      await session.clearPendingDeletion();
+
+      expect(session.user?.pendingDeletion).toBeNull();
+      expect(handler).toHaveBeenCalledWith(expect.objectContaining({ pendingDeletion: null }));
+      const stored = await storage.getItem('ww_session_auth');
+      expect(stored && JSON.parse(stored).pendingDeletion).toBeNull();
+      const user = await storage.getItem('ww_user');
+      expect(user && JSON.parse(user).pendingDeletion).toBeNull();
+    });
+
+    it('stays cleared after the session is restored from storage', async () => {
+      const { session, storage, config, events, http, auth } = createDeps({ enableAutoTokenRefresh: false });
+      await session.login(
+        mockAuthResponse({ pendingDeletion: { requestId: 'r1', scheduledFor: '2026-12-26T00:00:00Z' } }),
+      );
+      await session.clearPendingDeletion();
+
+      const restored = new SessionManager(config, auth, storage, events, http);
+      await restored.initialize();
+
+      expect(restored.user).not.toBeNull();
+      expect(restored.user?.pendingDeletion ?? null).toBeNull();
+    });
+
+    it('does nothing when no deletion is pending', async () => {
+      const { session, events } = createDeps();
+      await session.login(mockAuthResponse());
+      const handler = vi.fn();
+      events.on('authChanged', handler);
+
+      await session.clearPendingDeletion();
+
+      expect(handler).not.toHaveBeenCalled();
+    });
+  });
 });

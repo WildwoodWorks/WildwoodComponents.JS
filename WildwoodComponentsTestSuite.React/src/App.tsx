@@ -6,6 +6,7 @@ import { AuthenticationTest } from './pages/AuthenticationTest';
 import { NotificationTest } from './pages/NotificationTest';
 import { ThemeTest } from './pages/ThemeTest';
 import { TwoFactorTest } from './pages/TwoFactorTest';
+import { AccountDeletionTest } from './pages/AccountDeletionTest';
 import { TokenRegistrationTest } from './pages/TokenRegistrationTest';
 import { DisclaimerTest } from './pages/DisclaimerTest';
 import { ConsentTest } from './pages/ConsentTest';
@@ -44,6 +45,7 @@ export function App() {
           <Route path="notifications" element={<NotificationTest />} />
           <Route path="theme" element={<ThemeTest />} />
           <Route path="twofactor" element={<TwoFactorTest />} />
+          <Route path="account-deletion" element={<AccountDeletionTest />} />
           <Route path="token-registration" element={<TokenRegistrationTest />} />
           <Route path="disclaimer" element={<DisclaimerTest />} />
           <Route path="consent" element={<ConsentTest />} />

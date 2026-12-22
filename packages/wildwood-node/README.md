@@ -188,6 +188,34 @@ Notes:
 - **Run-once:** `runSeeder` ignores a duplicate concurrent invocation for the
   same app + environment in the same process.
 
+## Account erasure webhook
+
+When Wildwood erases a user (self-service or by an admin), it sends one signed `user.erased` event
+to each app that has a receiver set in WildwoodAdmin (app, Account Deletion). Your backend deletes
+what it holds for `userId` and answers 2xx; anything else is retried with backoff. The signature
+covers the raw bytes, so mount the handler before any JSON body parser:
+
+```ts
+import express from 'express';
+import { createErasureWebhookMiddleware } from '@wildwood/node';
+
+app.post(
+  '/api/webhooks/wildwood/user-erased',
+  express.raw({ type: 'application/json', limit: '64kb' }),
+  createErasureWebhookMiddleware({
+    secret: process.env.WILDWOOD_ERASURE_SECRET!,
+    onErasure: async (event) => {
+      await eraseUser(event.userId); // idempotent on event.eventId: retries repeat it
+    },
+  }),
+);
+```
+
+Not on Express? `verifyErasureWebhook(rawBody, headers, secret)` returns `{ valid: true, event }`
+or `{ valid: false, reason }`. It rejects timestamps more than five minutes from now and compares
+in constant time. The event carries no email or name, and events with `test: true` come from the
+"Send test event" button, so never erase anything for them.
+
 ## Token Validation
 
 Validate JWT tokens without API calls:
@@ -221,6 +249,7 @@ equivalent (middleware / proxy / client), not a UI:
 | Two-Factor     | twoFactorService    | ✓     | ✓            | --                  |
 | Disclaimers    | disclaimerService   | ✓     | ✓            | --                  |
 | Feedback       | feedbackService     | ✓     | ✓            | feedbackProxy       |
+| Account deletion | accountService    | ✓     | ✓            | verifyErasureWebhook |
 | Seeder         | --                  | --    | --           | runSeeder / SeederRunner |
 
 The Seeder is intentionally `node`-only — it is a server-side provisioning

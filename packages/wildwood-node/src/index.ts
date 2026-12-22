@@ -26,6 +26,24 @@ export {
 } from './utils/tokenValidator.js';
 export type { TokenPayload, TokenValidationOptions, TokenVerificationOptions } from './utils/tokenValidator.js';
 
+// Account erasure webhook (user.erased): verify Wildwood's signed event before erasing this app's data
+export {
+  verifyErasureWebhook,
+  signErasureWebhook,
+  createErasureWebhookMiddleware,
+  ERASURE_WEBHOOK_HEADERS,
+  ERASURE_WEBHOOK_EVENT,
+  ERASURE_WEBHOOK_TOLERANCE_SECONDS,
+  ERASURE_WEBHOOK_MAX_BODY_BYTES,
+} from './utils/erasureWebhook.js';
+export type {
+  ErasureWebhookEvent,
+  ErasureWebhookFailure,
+  ErasureWebhookVerification,
+  VerifyErasureWebhookOptions,
+  ErasureWebhookMiddlewareOptions,
+} from './utils/erasureWebhook.js';
+
 // JWKS
 export { JwksClient, verifyRS256Signature, createJwksClient } from './utils/jwksClient.js';
 export type { JwksKey, JwksResponse, JwksClientOptions } from './utils/jwksClient.js';

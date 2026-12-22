@@ -199,6 +199,18 @@ export type {
   TrustedDevice,
 } from './security/types.js';
 
+// Account (deletion and data export)
+export { AccountService, fileNameFromDisposition } from './account/accountService.js';
+export type {
+  AccountDeletionConfirmation,
+  AccountDeletionStatus,
+  AccountDeletionRequest,
+  AccountDeletionRequestStatus,
+  AccountDeletionResult,
+  AccountDataExport,
+  PendingDeletion,
+} from './account/types.js';
+
 // Features
 export { DisclaimerService } from './features/disclaimerService.js';
 export { AppTierService, toAppTierActionError } from './features/appTierService.js';

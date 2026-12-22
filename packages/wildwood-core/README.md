@@ -52,6 +52,7 @@ const theme = client.theme.theme;
 | `client.payment` | Payment processing, saved methods, subscriptions, provider config |
 | `client.notifications` | Client-side toast notification queue |
 | `client.twoFactor` | 2FA setup, recovery codes, trusted devices |
+| `client.account` | Delete my account (scheduled or immediate, cancel), download my data (GDPR) |
 | `client.disclaimer` | Pending disclaimers, acceptance |
 | `client.appTier` | Tier browsing, feature gating, limits, add-ons |
 | `client.theme` | Theme persistence, CSS variable application |

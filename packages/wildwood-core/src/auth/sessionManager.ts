@@ -162,6 +162,24 @@ export class SessionManager {
     }
   }
 
+  /**
+   * Drops `pendingDeletion` from the signed-in user after the deletion was cancelled
+   * (`client.account.cancelDeletion()`), persists it and emits `authChanged`, so UI driven by the
+   * sign-in response (such as PendingDeletionBanner) stops showing it without a new sign-in.
+   */
+  async clearPendingDeletion(): Promise<void> {
+    if (!this.currentUser?.pendingDeletion) return;
+    this.currentUser = { ...this.currentUser, pendingDeletion: null };
+    try {
+      // Both copies: session restore reads the user from AuthService's store, not authData.
+      await this.authService.updateStoredUser(this.currentUser);
+      await this.storage.setItem(SESSION_KEYS.authData, JSON.stringify(this.currentUser));
+    } catch {
+      // Non-fatal: the in-memory user is already updated.
+    }
+    this.events.emit('authChanged', this.currentUser);
+  }
+
   async logout(): Promise<void> {
     try {
       this.stopRefreshTimer();

@@ -56,6 +56,12 @@ export interface RequestOptions {
   timeout?: number;
   /** Hint to parse response body as 'arraybuffer' for binary downloads */
   responseType?: 'arraybuffer';
+  /**
+   * Do not refresh the token and replay on a 401. For endpoints whose handler, not the auth
+   * middleware, answers 401 (for example a wrong confirmation password), where a replay would
+   * repeat the attempt.
+   */
+  skipRefreshReplay?: boolean;
 }
 
 export interface ApiResponse<T = unknown> {

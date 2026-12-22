@@ -37,6 +37,8 @@ const COMPONENTS = [
   'components/registrationSubscription/parts/PaymentModal.tsx',
   'components/registrationSubscription/parts/PlanChangeNotice.tsx',
   'components/subscription/CancelResultNotice.tsx',
+  'components/account/AccountDeletionComponent.tsx',
+  'components/account/PendingDeletionBanner.tsx',
 ];
 
 /**
