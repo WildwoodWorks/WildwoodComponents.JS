@@ -11,7 +11,11 @@ import {
   type AuthenticationResponse,
   type PendingDisclaimerModel,
 } from '@wildwood/core';
-import { useAuthenticationLogic, resolveRegistrationAccess } from '@wildwood/react-shared';
+import {
+  useAuthenticationLogic,
+  resolveRegistrationAccess,
+  PASSKEY_SIGN_IN_UNFINISHED_NOTE,
+} from '@wildwood/react-shared';
 import type { PasskeyCredentialAuthenticator, PasskeyCredentialCreator } from '@wildwood/react-shared';
 import { TwoFactorSettingsComponent } from '../twofactor/TwoFactorSettingsComponent.js';
 import { PasskeyManagementComponent } from '../security/PasskeyManagementComponent.js';
@@ -226,6 +230,7 @@ export function AuthenticationComponent({
     finishPasskeySetup,
     passkeyAdded,
     passkeySignInAvailable,
+    passkeySignInUnfinished,
     handlePasskeySignIn,
     toggleMode,
     resolveTitle,
@@ -383,6 +388,11 @@ export function AuthenticationComponent({
                     >
                       Sign in with Passkey
                     </button>
+                  )}
+                  {passkeySignInAvailable && passkeySignInUnfinished && (
+                    <p className="ww-text-muted" role="status" data-ww-passkey-note="unfinished">
+                      {PASSKEY_SIGN_IN_UNFINISHED_NOTE}
+                    </p>
                   )}
                   {providers.map((provider) => (
                     <button

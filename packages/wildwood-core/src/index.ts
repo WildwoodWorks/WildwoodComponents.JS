@@ -383,6 +383,10 @@ export {
 export { formatTimestamp, formatFileSize } from './utils/formatUtils.js';
 export { sanitizeHtml } from './utils/htmlSanitizer.js';
 
+// Chat markdown
+export { parseChatMarkdown, chatMarkdownToHtml } from './ai/chatMarkdown.js';
+export type { ChatMarkdownBlock, ChatTextBlock, ChatTableBlock, ChatTableAlignment } from './ai/chatMarkdown.js';
+
 // Events
 export { WildwoodEventEmitter } from './events/eventEmitter.js';
 export type { WildwoodEvents } from './events/eventEmitter.js';

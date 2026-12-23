@@ -17,6 +17,7 @@ import type { ViewStyle } from 'react-native';
 import type { AIChatResponse, AIChatRequest, AISessionSummary, AIConfiguration } from '@wildwood/core';
 import { chatSessionToAdopt } from '@wildwood/react-shared';
 import { useAI } from '../hooks/useAI';
+import { AIChatMessageContent } from './AIChatMessageContent';
 
 /** Result from file picker callback. Provide either `file` (Blob) or `uri` + `base64` for RN asset access. */
 export interface FilePickerResult {
@@ -343,15 +344,19 @@ export function AIChatComponent({
             item.isError ? styles.errorBubble : undefined,
           ]}
         >
-          <Text
-            style={[
-              styles.bubbleText,
-              item.role === 'user' ? styles.userText : styles.assistantText,
-              item.isError ? styles.errorBubbleText : undefined,
-            ]}
-          >
-            {item.content}
-          </Text>
+          {item.role === 'assistant' && !item.isError ? (
+            <AIChatMessageContent content={item.content} textStyle={[styles.bubbleText, styles.assistantText]} />
+          ) : (
+            <Text
+              style={[
+                styles.bubbleText,
+                item.role === 'user' ? styles.userText : styles.assistantText,
+                item.isError ? styles.errorBubbleText : undefined,
+              ]}
+            >
+              {item.content}
+            </Text>
+          )}
         </View>
       </View>
     ),

@@ -11,7 +11,7 @@ Sign in with a passkey from the login view. Users could add a passkey but had no
   `passkeySignInAvailable` and `handlePasskeySignIn`. The button is available when the host allows it,
   a ceremony exists, and `client.auth.isPasskeyEnabled` reports passkeys enabled for the app. Signing in
   gets options, runs the ceremony, verifies, then follows the same path as a password sign-in
-  (two-factor, forced reset, disclaimers, required enrollment). A cancelled prompt reports nothing. A
+  (two-factor, forced reset, disclaimers, required enrollment). A cancelled prompt reports no error. A
   provider named `Passkey` no longer appears in `providers`, so it never renders as an OAuth button. New
   exports: `PasskeyCredentialAuthenticator`, `shouldShowPasskeySignIn`, `isPasskeyCancellation`,
   `isPasskeyProvider`.

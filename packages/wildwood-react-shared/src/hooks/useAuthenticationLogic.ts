@@ -188,9 +188,16 @@ export interface UseAuthenticationLogicReturn {
   /**
    * Signs in with a passkey: asks the server for options, runs the ceremony, verifies the
    * assertion, then follows the same path as a password sign-in (two-factor, forced reset,
-   * disclaimers, required enrollment). A cancelled prompt reports nothing.
+   * disclaimers, required enrollment). A cancelled or timed-out prompt reports no error; it sets
+   * `passkeySignInUnfinished`.
    */
   handlePasskeySignIn: () => Promise<void>;
+  /**
+   * The last passkey prompt ended without a sign-in (cancelled or timed out). A device with no
+   * passkey for the site is offered only phones and security keys, so the login view then says how
+   * to add one. Cleared by the next action.
+   */
+  passkeySignInUnfinished: boolean;
   toggleMode: () => void;
   resolveTitle: () => string;
 
@@ -323,6 +330,7 @@ export function useAuthenticationLogic(options: UseAuthenticationLogicOptions): 
   // Passkey sign-in: offered only when the server says passkeys are enabled for the app. The
   // passkey manager falls back to the client's appId, so this does too.
   const [passkeySignInAvailable, setPasskeySignInAvailable] = useState(false);
+  const [passkeySignInUnfinished, setPasskeySignInUnfinished] = useState(false);
   const canAuthenticateWithPasskey = !!authenticatePasskeyCredential;
   const passkeySignInAppId = appId ?? client.config.appId;
   useEffect(() => {
@@ -351,6 +359,7 @@ export function useAuthenticationLogic(options: UseAuthenticationLogicOptions): 
   const clearMessages = useCallback(() => {
     setErrorMessage('');
     setSuccessMessage('');
+    setPasskeySignInUnfinished(false);
   }, []);
 
   const handleError = useCallback(
@@ -527,8 +536,10 @@ export function useAuthenticationLogic(options: UseAuthenticationLogicOptions): 
       const response = await client.auth.verifyPasskeyAuthentication(passkeySignInAppId, credential);
       await processAuthResponse(response);
     } catch (err) {
-      // The user dismissed the prompt: nothing failed, so say nothing.
-      if (!isPasskeyCancellation(err)) {
+      // The user dismissed the prompt (or it timed out): nothing failed, so a note and no error.
+      if (isPasskeyCancellation(err)) {
+        setPasskeySignInUnfinished(true);
+      } else {
         handleError(err);
       }
     } finally {
@@ -940,6 +951,7 @@ export function useAuthenticationLogic(options: UseAuthenticationLogicOptions): 
     finishPasskeySetup,
     passkeyAdded,
     passkeySignInAvailable,
+    passkeySignInUnfinished,
     handlePasskeySignIn,
     toggleMode,
     resolveTitle,

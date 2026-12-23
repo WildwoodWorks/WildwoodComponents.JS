@@ -20,7 +20,11 @@ import {
   type AuthProvider,
   type PendingDisclaimerModel,
 } from '@wildwood/core';
-import { useAuthenticationLogic, resolveRegistrationAccess } from '@wildwood/react-shared';
+import {
+  useAuthenticationLogic,
+  resolveRegistrationAccess,
+  PASSKEY_SIGN_IN_UNFINISHED_NOTE,
+} from '@wildwood/react-shared';
 import type { PasskeyCredentialAuthenticator } from '@wildwood/react-shared';
 import { useWildwoodTheme } from '../styles/ThemeContext';
 import { TwoFactorSettingsComponent } from './TwoFactorSettingsComponent';
@@ -70,8 +74,9 @@ export interface AuthenticationComponentProps {
    * The platform passkey assertion ceremony (for example a passkey native module's `get`): receive
    * the server's authentication options and resolve with the WebAuthn assertion JSON, binary
    * fields base64url-encoded. Reject with an error named `NotAllowedError` when the user cancels,
-   * and the sign-in shows nothing. Without one, passkey sign-in is not offered: React Native has no
-   * built-in WebAuthn, the same injection idea as `PasskeyManagementComponent`'s `createCredential`.
+   * and the sign-in shows a note, not an error. Without one, passkey sign-in is not offered: React
+   * Native has no built-in WebAuthn, the same injection idea as `PasskeyManagementComponent`'s
+   * `createCredential`.
    */
   authenticatePasskeyCredential?: PasskeyCredentialAuthenticator;
 }
@@ -160,6 +165,7 @@ export function AuthenticationComponent({
     handleAcceptDisclaimers,
     handleTwoFactorEnrollmentComplete,
     passkeySignInAvailable,
+    passkeySignInUnfinished,
     handlePasskeySignIn,
     resolveTitle,
 
@@ -351,6 +357,11 @@ export function AuthenticationComponent({
                 <Text style={styles.socialButtonText}>Sign in with Passkey</Text>
               </View>
             </Pressable>
+          )}
+          {passkeySignInAvailable && passkeySignInUnfinished && (
+            <Text style={styles.passkeyNote} testID="passkey-note:unfinished" accessibilityLiveRegion="polite">
+              {PASSKEY_SIGN_IN_UNFINISHED_NOTE}
+            </Text>
           )}
           {showSocialProviders &&
             onProviderSignIn &&
@@ -855,6 +866,12 @@ const createStyles = (theme: WildwoodTheme) =>
       fontSize: 15,
       fontWeight: '500',
       color: theme.textPrimary,
+    },
+    passkeyNote: {
+      fontSize: 13,
+      color: theme.textSecondary,
+      marginTop: 8,
+      textAlign: 'center',
     },
 
     // 2FA

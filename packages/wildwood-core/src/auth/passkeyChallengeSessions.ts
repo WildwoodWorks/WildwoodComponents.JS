@@ -5,7 +5,8 @@
  * server-side client) never pick up each other's session, which would also burn the other challenge.
  */
 const CAPACITY = 32;
-const LIFETIME_MS = 5 * 60 * 1000;
+// Longer than the server keeps a challenge (at most 11 minutes), so a slow prompt still finds its session.
+const LIFETIME_MS = 12 * 60 * 1000;
 
 // Base64url without padding, so the options' and the client data's spellings compare equal.
 function normalize(challenge: unknown): string | null {

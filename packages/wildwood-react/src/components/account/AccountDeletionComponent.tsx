@@ -60,7 +60,7 @@ export function AccountDeletionComponent({
     confirmation === 'none' ||
     (confirmation === 'password' && password.length > 0) ||
     (confirmation === 'emailCode' && emailCode.trim().length > 0);
-  const canDelete = !loading && typed === ACCOUNT_DELETION_CONFIRM_WORD && confirmationGiven;
+  const canDelete = !loading && typed.trim() === ACCOUNT_DELETION_CONFIRM_WORD && confirmationGiven;
 
   const resultStatus = (result?.status ?? '').toLowerCase();
   const erased = resultStatus === 'completed';
@@ -110,8 +110,8 @@ export function AccountDeletionComponent({
           <p>Your account and personal data have been deleted.</p>
           {result?.erasureReference && (
             <p>
-              Your erasure reference is <code data-ww-account-deletion-reference="">{result.erasureReference}</code>.
-              Keep it in case you need to ask us about this deletion.
+              Your erasure reference is <code data-ww-erasure-reference="">{result.erasureReference}</code>. Keep it in
+              case you need to ask us about this deletion.
             </p>
           )}
         </div>
@@ -161,7 +161,7 @@ export function AccountDeletionComponent({
               </button>
             </section>
           ) : !status.enabled ? (
-            <p className="ww-text-muted" data-ww-account-deletion-notice="disabled">
+            <p className="ww-text-muted" data-ww-account-deletion-state="disabled">
               To delete your account, contact the app&apos;s support team.
             </p>
           ) : (
@@ -226,7 +226,7 @@ export function AccountDeletionComponent({
                     autoComplete="off"
                     value={typed}
                     onChange={(e) => setTyped(e.target.value)}
-                    data-ww-account-deletion-typed=""
+                    data-ww-account-deletion-confirm=""
                   />
                 </label>
               </div>

@@ -10,9 +10,13 @@
  * WebAuthn credential JSON shape, binary fields base64url-encoded). On the web this is
  * `navigator.credentials.get`; on React Native the host injects one backed by its passkey module.
  * A user who cancels the prompt rejects with an error named `NotAllowedError` or `AbortError`, which
- * the sign-in treats as a cancel and reports nothing for.
+ * the sign-in treats as a cancel: no error, only `PASSKEY_SIGN_IN_UNFINISHED_NOTE`.
  */
 export type PasskeyCredentialAuthenticator = (options: unknown) => Promise<unknown>;
+
+/** Shown on the login view after a passkey prompt ended without a sign-in. Same words as .NET Blazor. */
+export const PASSKEY_SIGN_IN_UNFINISHED_NOTE =
+  'Passkey sign-in did not finish. If this device has no passkey yet, sign in another way, then add one from your account settings.';
 
 export interface PasskeySignInInput {
   /** The component's `showPasskeySignIn` prop. */

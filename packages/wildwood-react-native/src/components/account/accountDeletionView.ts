@@ -24,7 +24,7 @@ export function accountDeletionBody(state: {
   return 'ready';
 }
 
-/** True when the confirmation the app asks for has been given and the guard word typed exactly. */
+/** True when the confirmation the app asks for has been given and the guard word typed (surrounding spaces ignored). */
 export function canSubmitDeletion(input: {
   loading: boolean;
   confirmation: AccountDeletionStatus['confirmation'];
@@ -32,7 +32,7 @@ export function canSubmitDeletion(input: {
   emailCode: string;
   typed: string;
 }): boolean {
-  if (input.loading || input.typed !== ACCOUNT_DELETION_CONFIRM_WORD) return false;
+  if (input.loading || input.typed.trim() !== ACCOUNT_DELETION_CONFIRM_WORD) return false;
   if (input.confirmation === 'none') return true;
   if (input.confirmation === 'emailCode') return input.emailCode.trim().length > 0;
   return input.password.length > 0;
@@ -57,13 +57,12 @@ export const ACCOUNT_DELETION_TEST_IDS = {
   password: 'account-deletion-password',
   sendCode: 'account-deletion-send-code',
   code: 'account-deletion-code',
-  typed: 'account-deletion-typed',
+  confirm: 'account-deletion-confirm',
   submit: 'account-deletion-submit',
   cancel: 'account-deletion-cancel',
-  reference: 'account-deletion-reference',
+  reference: 'erasure-reference',
   exportButton: 'account-export-button',
   state: (body: AccountDeletionBody) => `account-deletion-state:${body}`,
-  noticeDisabled: 'account-deletion-notice:disabled',
   banner: 'pending-deletion',
   bannerCancel: 'pending-deletion-cancel',
   bannerError: 'pending-deletion-error',
