@@ -80,7 +80,7 @@ function MyApp() {
   `RegistrationSubscriptionManage`, so a landing page can import the pricing view without dragging
   the admin surfaces along. See [Registration & Subscription](#registration--subscription).
 - `AuthenticationComponent` — Login/register with OAuth, passkeys, 2FA. When the app requires 2FA and the user has none, it shows two-factor setup (view `twoFactorEnrollment`) and calls `onAuthenticationSuccess` only after the user enrolls and the session is refreshed. A newly registered user is then offered an optional passkey (view `passkeySetup`, embedding `PasskeyManagementComponent`, with "Skip for now" / "Continue") before `onAuthenticationSuccess`, when the browser supports WebAuthn (or `createPasskeyCredential` is supplied) and passkeys are enabled for the app; set `offerPasskeySetupOnSignup={false}` to opt out. The login view shows "Sign in with Passkey" (`data-ww-passkey-signin`) when passkeys are enabled for the app and the browser supports WebAuthn (or `authenticatePasskeyCredential` is supplied); set `showPasskeySignIn={false}` to hide it. Cancelling the browser's passkey prompt shows a note (`data-ww-passkey-note="unfinished"`), not an error
-- `AIChatComponent` — Chat UI with sessions, messages, TTS and voice input
+- `AIChatComponent` — Chat UI with sessions, messages, TTS and voice input. Markdown tables in assistant messages render as tables
   ([details](#voice-input-in-aichatcomponent))
 - `AIProxyComponent` — Direct AI model interaction
 - `SecureMessagingComponent` — Threads, messages, reactions, typing

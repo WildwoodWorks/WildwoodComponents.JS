@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
+import { chatMarkdownToHtml } from '@wildwood/core';
 import type { AIChatResponse, AISessionSummary, AIConfiguration, TTSVoice } from '@wildwood/core';
 import { chatSessionToAdopt } from '@wildwood/react-shared';
 import { useAI } from '../../hooks/useAI.js';
@@ -419,18 +420,6 @@ export function AIChatComponent({
     }
   }, [sttEnabled, speechMode, isListening, startListening, stopListening]);
 
-  // Format message content (basic markdown-like rendering)
-  const formatContent = (content: string): string => {
-    return content
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.*?)\*/g, '<em>$1</em>')
-      .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/\n/g, '<br/>');
-  };
-
   const canSendMessage = !sending && input.trim().length > 0;
 
   return (
@@ -582,7 +571,7 @@ export function AIChatComponent({
                 {msg.isError ? (
                   <div className="ww-aichat-error-content">{msg.content}</div>
                 ) : msg.role === 'assistant' ? (
-                  <div dangerouslySetInnerHTML={{ __html: formatContent(msg.content) }} />
+                  <div dangerouslySetInnerHTML={{ __html: chatMarkdownToHtml(msg.content) }} />
                 ) : (
                   msg.content
                 )}
