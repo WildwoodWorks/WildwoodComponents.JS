@@ -128,7 +128,7 @@ function cancelled(): Error {
  * Runs `navigator.credentials.get` over the server's authentication options and returns the
  * base64url assertion JSON `verifyPasskeyAuthentication` expects. Port of the authenticate half of
  * .NET `webauthn.js`. A dismissed or timed-out prompt rejects with an error named
- * `NotAllowedError` (or the browser's `AbortError`), which the sign-in reports nothing for; other
+ * `NotAllowedError` (or the browser's `AbortError`), which the sign-in answers with a note; other
  * failures reject with a user-facing message.
  */
 export async function getPasskeyAssertion(options: unknown): Promise<unknown> {
@@ -153,7 +153,7 @@ export async function getPasskeyAssertion(options: unknown): Promise<unknown> {
     assertion = (await navigator.credentials.get({ publicKey })) as PublicKeyCredential;
   } catch (e) {
     const name = (e as { name?: string }).name;
-    // Keep the cancel's name so the sign-in can stay silent about it.
+    // Keep the cancel's name so the sign-in can show its note instead of an error.
     if (name === 'NotAllowedError' || name === 'AbortError') throw e;
     if (name === 'SecurityError') throw new Error('Security error during passkey sign-in.');
     throw e;

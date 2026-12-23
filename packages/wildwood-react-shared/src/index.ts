@@ -103,7 +103,12 @@ export { resolveRegistrationAccess } from './authentication/registrationAccess.j
 export type { RegistrationAccess } from './authentication/registrationAccess.js';
 export { shouldOfferPasskeySetup } from './authentication/passkeySignupStep.js';
 export type { PasskeySignupStepInput } from './authentication/passkeySignupStep.js';
-export { shouldShowPasskeySignIn, isPasskeyCancellation, isPasskeyProvider } from './authentication/passkeySignIn.js';
+export {
+  shouldShowPasskeySignIn,
+  isPasskeyCancellation,
+  isPasskeyProvider,
+  PASSKEY_SIGN_IN_UNFINISHED_NOTE,
+} from './authentication/passkeySignIn.js';
 export type { PasskeyCredentialAuthenticator, PasskeySignInInput } from './authentication/passkeySignIn.js';
 export { useAuthenticationLogic } from './hooks/useAuthenticationLogic.js';
 export type {

@@ -62,9 +62,9 @@ describe('AccountDeletionComponent', () => {
     expect(submit().disabled).toBe(true);
     typeInto('[data-ww-account-deletion-password]', 'secret');
     expect(submit().disabled).toBe(true);
-    typeInto('[data-ww-account-deletion-typed]', 'delete');
+    typeInto('[data-ww-account-deletion-confirm]', 'delete');
     expect(submit().disabled).toBe(true);
-    typeInto('[data-ww-account-deletion-typed]', 'DELETE');
+    typeInto('[data-ww-account-deletion-confirm]', 'DELETE');
     expect(submit().disabled).toBe(false);
   });
 
@@ -72,7 +72,7 @@ describe('AccountDeletionComponent', () => {
     const { client, callbacks } = setUp();
     await screen.findByText('Delete my account', { selector: 'h4' });
     typeInto('[data-ww-account-deletion-password]', 'secret');
-    typeInto('[data-ww-account-deletion-typed]', 'DELETE');
+    typeInto('[data-ww-account-deletion-confirm]', 'DELETE');
     fireEvent.click(submit());
 
     await waitFor(() => expect(callbacks.onDeletionScheduled).toHaveBeenCalled());
@@ -88,11 +88,11 @@ describe('AccountDeletionComponent', () => {
       .fn()
       .mockResolvedValue({ requestId: 'r1', status: 'Completed', erasureReference: 'ref-123' });
     await screen.findByText(/as soon as you confirm/);
-    typeInto('[data-ww-account-deletion-typed]', 'DELETE');
+    typeInto('[data-ww-account-deletion-confirm]', 'DELETE');
     fireEvent.click(submit());
 
     await waitFor(() => expect(callbacks.onDeletionCompleted).toHaveBeenCalled());
-    expect((await screen.findByText('ref-123')).getAttribute('data-ww-account-deletion-reference')).toBe('');
+    expect((await screen.findByText('ref-123')).getAttribute('data-ww-erasure-reference')).toBe('');
     expect(client.account.requestDeletion).toHaveBeenCalledWith({ password: undefined, emailCode: undefined });
   });
 
@@ -100,7 +100,7 @@ describe('AccountDeletionComponent', () => {
     const { client, callbacks } = setUp({ gracePeriodDays: 0, confirmation: 'none' });
     client.account.requestDeletion = vi.fn().mockResolvedValue({ requestId: 'r1', status: 'Processing' });
     await screen.findByText(/as soon as you confirm/);
-    typeInto('[data-ww-account-deletion-typed]', 'DELETE');
+    typeInto('[data-ww-account-deletion-confirm]', 'DELETE');
     fireEvent.click(submit());
 
     await screen.findByText(/being deleted/);
@@ -120,7 +120,7 @@ describe('AccountDeletionComponent', () => {
     );
     await screen.findByText('Delete my account', { selector: 'h4' });
     typeInto('[data-ww-account-deletion-password]', 'wrong');
-    typeInto('[data-ww-account-deletion-typed]', 'DELETE');
+    typeInto('[data-ww-account-deletion-confirm]', 'DELETE');
     fireEvent.click(submit());
 
     expect(await screen.findByText('That confirmation did not match.')).toBeTruthy();
@@ -135,7 +135,7 @@ describe('AccountDeletionComponent', () => {
     expect(client.account.sendDeletionCode).toHaveBeenCalled();
 
     typeInto('[data-ww-account-deletion-code]', '123456');
-    typeInto('[data-ww-account-deletion-typed]', 'DELETE');
+    typeInto('[data-ww-account-deletion-confirm]', 'DELETE');
     fireEvent.click(submit());
     await waitFor(() =>
       expect(client.account.requestDeletion).toHaveBeenCalledWith({ password: undefined, emailCode: '123456' }),

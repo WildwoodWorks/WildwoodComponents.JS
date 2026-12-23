@@ -156,4 +156,6 @@ export const WW_IDS = {
 
   // The login view's passkey sign-in (AuthenticationComponent), the web's `data-ww-passkey-signin`.
   passkeySignIn: 'passkey-sign-in',
+  /** The note after a passkey prompt that was cancelled or timed out. The web's `data-ww-passkey-note`. */
+  passkeyNoteUnfinished: 'passkey-note:unfinished',
 } as const;

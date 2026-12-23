@@ -170,7 +170,7 @@ export function AccountDeletionComponent({
       ) : null}
 
       {body === 'disabled' && (
-        <Text style={[styles.muted, styles.section]} testID={IDS.noticeDisabled}>
+        <Text style={[styles.muted, styles.section]} testID={IDS.state('disabled')}>
           To delete your account, contact the app&apos;s support team.
         </Text>
       )}
@@ -232,7 +232,7 @@ export function AccountDeletionComponent({
               accessibilityLabel={`Type ${ACCOUNT_DELETION_CONFIRM_WORD} to confirm`}
               value={typed}
               onChangeText={setTyped}
-              testID={IDS.typed}
+              testID={IDS.confirm}
             />
           </View>
 

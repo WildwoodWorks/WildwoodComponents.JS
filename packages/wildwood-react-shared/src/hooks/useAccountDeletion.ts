@@ -50,7 +50,6 @@ export interface UseAccountDeletionReturn {
 /** The API's own message when it sent one, else the fallback. */
 function messageFor(err: unknown, fallback: string): string {
   if (err instanceof WildwoodError) {
-    if (err.status === 429) return 'You can download your data once every 10 minutes. Try again shortly.';
     const body = err.details;
     const apiSaidSomething =
       !!body &&
@@ -226,7 +225,15 @@ export function useAccountDeletion(options: UseAccountDeletionOptions = {}): Use
     try {
       return await client.account.exportData();
     } catch (err) {
-      if (mounted.current) setError(messageFor(err, 'Your data could not be downloaded.'));
+      // The export's own limit. The other calls share the API's sign-in rate limiter, whose message is about that.
+      const limited = err instanceof WildwoodError && err.status === 429;
+      if (mounted.current) {
+        setError(
+          limited
+            ? 'You can download your data once every 10 minutes. Try again shortly.'
+            : messageFor(err, 'Your data could not be downloaded.'),
+        );
+      }
       return null;
     } finally {
       end();
