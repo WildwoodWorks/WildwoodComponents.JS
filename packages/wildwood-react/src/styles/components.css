@@ -6710,6 +6710,13 @@ img.ww-avatar {
 }
 .ww-passkey-add-name {
   flex: 1 1 12rem;
+}
+/* The row bottom-aligns its items, so the button lines up with the bottom of the name group.
+   Nothing may sit below the input: drop the form-group margin and the label margin (the input
+   is nested inside the label). Two classes so these win over the theme's .ww-form-group and
+   .ww-form-group label rules whatever order the stylesheets load in. */
+.ww-passkey-add .ww-passkey-add-name,
+.ww-passkey-add .ww-passkey-add-name .ww-form-label {
   margin-bottom: 0;
 }
 
