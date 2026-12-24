@@ -173,8 +173,9 @@ export function AccountDeletionComponent({
                   : 'Your account will be deleted as soon as you confirm. This cannot be undone.'}
               </p>
               <p className="ww-text-muted">
-                We delete your profile and everything you created. Records the law requires us to keep, such as
-                payments, are kept without your name or email.
+                We delete your account and your personal data. An organization you belong to may keep the work you did
+                there, no longer linked to your account. Records the law requires us to keep, such as payments, are kept
+                without your name or email.
               </p>
 
               {confirmation === 'password' && (

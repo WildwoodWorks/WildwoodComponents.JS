@@ -180,8 +180,9 @@ export function AccountDeletionComponent({
           <Text style={styles.heading}>Delete my account</Text>
           <Text style={styles.text}>{gracePeriodText(status.gracePeriodDays)}</Text>
           <Text style={[styles.muted, styles.spaced]}>
-            We delete your profile and everything you created. Records the law requires us to keep, such as payments,
-            are kept without your name or email.
+            We delete your account and your personal data. An organization you belong to may keep the work you did
+            there, no longer linked to your account. Records the law requires us to keep, such as payments, are kept
+            without your name or email.
           </Text>
 
           {confirmation === 'password' && (
